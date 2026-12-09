@@ -1,0 +1,2702 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="مهامي">
+    <title>مهامي - Task Manager</title>
+
+    <!-- App Icons & PWA Manifest (Populated dynamically with PNG DataURL & Blob) -->
+    <link rel="icon" id="app-favicon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
+    <link rel="apple-touch-icon" id="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
+    <link rel="manifest" id="pwa-manifest">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#1e3a8a',
+                        secondary: '#2563eb',
+                        surface: '#ffffff',
+                        background: '#f1f5f9',
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -5px rgba(0, 0, 0, 0.06)',
+                        'card': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        input, select, textarea {
+            user-select: text;
+        }
+        html, body {
+            overscroll-behavior-y: contain;
+        }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #e2e8f0;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .app-shell {
+            background-color: #f8fafc;
+            min-height: 100dvh;
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            box-shadow: 0 0 50px rgba(15, 23, 42, 0.12);
+            display: flex;
+            flex-direction: column;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .color-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2.5px solid transparent;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .color-btn.selected {
+            border-color: #ffffff;
+            outline: 2px solid #0f172a;
+            transform: scale(1.12);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        .slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .task-card {
+            transition: transform 0.18s ease, opacity 0.22s ease;
+        }
+        .task-card:active {
+            transform: scale(0.985);
+        }
+        .task-card.completed {
+            opacity: 0.52;
+            filter: grayscale(35%);
+        }
+        .task-card.completed .task-title {
+            text-decoration: line-through;
+        }
+        .custom-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.15);
+            cursor: pointer;
+            display: grid;
+            place-content: center;
+            transition: all 0.18s ease;
+        }
+        .custom-checkbox:checked {
+            background: #ffffff;
+            border-color: #ffffff;
+        }
+        .custom-checkbox:checked::before {
+            content: "✓";
+            color: #0f172a;
+            font-weight: 900;
+            font-size: 14px;
+        }
+        .prayer-checkbox {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            border: 2px solid #cbd5e1;
+            background: #ffffff;
+            cursor: pointer;
+            display: grid;
+            place-content: center;
+            transition: all 0.18s ease;
+        }
+        .prayer-checkbox:checked {
+            background: #10b981;
+            border-color: #10b981;
+        }
+        .prayer-checkbox:checked::before {
+            content: "✓";
+            color: #ffffff;
+            font-weight: 900;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell">
+
+        <!-- Custom Toast Notification System -->
+        <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-[440px] flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- Network Status Banner -->
+        <div id="offline-banner" class="hidden bg-amber-500 text-white text-xs font-bold py-2 px-4 flex items-center justify-center gap-2 shadow-sm z-40">
+            <span>وضع عدم الاتصال — تعمل بالبيانات المحفوظة</span>
+        </div>
+
+        <!-- ==================== ONBOARDING SCREEN ==================== -->
+        <div id="onboarding-screen" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-[2rem] p-6 shadow-2xl slide-up text-center">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-[1.5rem] shadow-lg overflow-hidden">
+                    <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="100" height="100" rx="24" fill="#1d52d8"/>
+                        <path d="M 36 21 Q 38.5 33.5 50 36 Q 38.5 38.5 36 51 Q 33.5 38.5 22 36 Q 33.5 33.5 36 21 Z"
+                              fill="#38bdf8" stroke="#090d16" stroke-width="3.6" stroke-linejoin="round"/>
+                        <path d="M 41 53 Q 43.2 63.8 53 66 Q 43.2 68.2 41 79 Q 38.8 68.2 29 66 Q 38.8 63.8 41 53 Z"
+                              fill="#f472b6" stroke="#090d16" stroke-width="3.6" stroke-linejoin="round"/>
+                        <path d="M 63 26 Q 66.6 47.4 83 52 Q 66.6 56.6 63 78 Q 59.4 56.6 43 52 Q 59.4 47.4 63 26 Z"
+                              fill="#facc15" stroke="#090d16" stroke-width="3.8" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <h1 class="text-xl font-black text-slate-900 mb-1">أهلاً بك في مهامي</h1>
+                <p class="text-xs text-slate-500 mb-5">مهامك اليومية ومواقيت صلاتك في مكان واحد بسيط</p>
+
+                <div class="space-y-3 text-right">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسمك</label>
+                        <input type="text" id="setup-name" placeholder="مثال: عمرو" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الدولة (EN)</label>
+                            <input type="text" id="setup-country" value="Egypt" oninput="setupGPSState.useGPS = false" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المدينة (EN)</label>
+                            <input type="text" id="setup-city" value="Cairo" oninput="setupGPSState.useGPS = false" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                        </div>
+                    </div>
+
+                    <button type="button" id="setup-gps-btn" onclick="detectLocationGPS('setup')" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold rounded-2xl py-2.5 px-3 transition text-xs flex items-center justify-center gap-1.5">
+                        <span>📍 تحديد موقعي تلقائياً (GPS)</span>
+                    </button>
+                    <p id="setup-gps-status" class="hidden text-[11px] text-emerald-600 font-bold text-center"></p>
+                </div>
+
+                <button onclick="finishSetup()" class="w-full bg-gradient-to-l from-blue-900 to-blue-600 text-white font-bold rounded-2xl py-3 mt-6 hover:opacity-95 active:scale-[0.98] transition shadow-lg shadow-blue-600/20 text-sm">
+                    ابدأ الآن ✨
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== PRIVACY LOCK SCREEN ==================== -->
+        <div id="privacy-lock-screen" class="hidden fixed inset-0 z-[110] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-[2rem] p-6 shadow-2xl text-center slide-up">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-50 text-blue-900 flex items-center justify-center text-3xl shadow-inner border border-blue-100">
+                    🔒
+                </div>
+                <h2 class="text-lg font-black text-slate-900 mb-1">التطبيق مقفل</h2>
+                <p class="text-xs text-slate-500 font-bold mb-5">أدخل كلمة المرور للمتابعة</p>
+
+                <div class="relative mb-3">
+                    <input type="password" id="unlock-password-input" placeholder="كلمة المرور أو PIN..." onkeypress="if(event.key==='Enter')attemptUnlock()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                    <button type="button" onclick="togglePasswordVisibility('unlock-password-input', this)" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm">👁️</button>
+                </div>
+
+                <p id="unlock-error" class="hidden text-xs text-rose-600 font-bold mb-3">كلمة المرور غير صحيحة</p>
+
+                <button type="button" onclick="attemptUnlock()" class="w-full bg-gradient-to-l from-blue-900 to-blue-600 text-white font-bold rounded-2xl py-3 hover:opacity-95 active:scale-[0.98] transition shadow-lg shadow-blue-600/20 text-sm">
+                    🔓 فتح التطبيق
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== MAIN APPLICATION ==================== -->
+        <div id="main-screen" class="hidden flex-1 flex flex-col pb-24 fade-in">
+
+            <!-- Top Header -->
+            <header class="bg-gradient-to-bl from-blue-950 via-blue-900 to-blue-800 text-white pt-5 pb-7 px-5 rounded-b-[2rem] shadow-lg relative overflow-hidden">
+                <div class="flex justify-between items-center mb-4 gap-1.5">
+                    <span class="bg-white/15 backdrop-blur-md px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 truncate">
+                        <span id="online-dot" class="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0"></span>
+                        <span id="current-date-display" class="truncate">اليوم</span>
+                    </span>
+
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button id="install-pwa-btn" onclick="handleInstallClick()" class="bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-full transition">
+                            📲 تثبيت
+                        </button>
+
+                        <button id="header-lock-btn" onclick="lockAppNow()" title="قفل التطبيق" aria-label="قفل التطبيق" class="hidden bg-white/15 hover:bg-white/25 w-8 h-8 rounded-full flex items-center justify-center transition text-xs">
+                            🔒
+                        </button>
+
+                        <button onclick="openSettings()" aria-label="الإعدادات" class="bg-white/15 hover:bg-white/25 w-8 h-8 rounded-full flex items-center justify-center transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl shadow-md flex-shrink-0 ring-2 ring-white/20 overflow-hidden">
+                            <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="100" height="100" rx="22" fill="#1d52d8"/>
+                                <path d="M 36 21 Q 38.5 33.5 50 36 Q 38.5 38.5 36 51 Q 33.5 38.5 22 36 Q 33.5 33.5 36 21 Z"
+                                      fill="#38bdf8" stroke="#090d16" stroke-width="3.8" stroke-linejoin="round"/>
+                                <path d="M 41 53 Q 43.2 63.8 53 66 Q 43.2 68.2 41 79 Q 38.8 68.2 29 66 Q 38.8 63.8 41 53 Z"
+                                      fill="#f472b6" stroke="#090d16" stroke-width="3.8" stroke-linejoin="round"/>
+                                <path d="M 63 26 Q 66.6 47.4 83 52 Q 66.6 56.6 63 78 Q 59.4 56.6 43 52 Q 59.4 47.4 63 26 Z"
+                                      fill="#facc15" stroke="#090d16" stroke-width="4" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h1 class="text-lg font-black tracking-tight truncate" id="greeting-text">مرحباً!</h1>
+                            <p class="text-[11px] text-blue-200 truncate" id="motivation-text">خطوة بخطوة نحو يوم منتظم</p>
+                        </div>
+                    </div>
+
+                    <div class="text-center bg-white/10 px-3 py-1.5 rounded-2xl border border-white/10 flex-shrink-0">
+                        <div class="text-[10px] text-blue-200 font-bold">الإنجاز</div>
+                        <div class="text-sm font-black text-white" id="daily-progress-text">0%</div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Scrollable Content -->
+            <main class="px-4 -mt-3 space-y-4 relative z-20">
+
+                <!-- Prayer Times Card -->
+                <section class="bg-white rounded-3xl p-3.5 shadow-card border border-slate-100">
+                    <div class="flex justify-between items-center mb-2.5 gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-base flex-shrink-0">🕋</span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h2 class="font-extrabold text-xs text-slate-800">مواقيت الصلاة</h2>
+                                    <!-- Mini Qibla Direction Compass -->
+                                    <button type="button" id="qibla-mini-btn" onclick="handleQiblaCompassClick()" title="اتجاه القبلة" class="inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-800 px-1.5 py-0.5 rounded-full transition active:scale-95">
+                                        <span class="w-4 h-4 rounded-full bg-white border border-emerald-300 flex items-center justify-center relative flex-shrink-0">
+                                            <span class="w-1 h-1 rounded-full bg-rose-500 absolute -top-0.5"></span>
+                                            <svg id="qibla-mini-needle" viewBox="0 0 24 24" class="w-3 h-3 text-emerald-700 transition-transform duration-300" style="transform: rotate(0deg);">
+                                                <path d="M12 2L16 14L12 11.5L8 14L12 2Z" fill="currentColor"/>
+                                                <circle cx="12" cy="15" r="2" fill="#0f172a"/>
+                                            </svg>
+                                        </span>
+                                        <span id="qibla-mini-deg" class="text-[10px] font-extrabold leading-none">القبلة</span>
+                                    </button>
+                                </div>
+                                <p id="next-prayer-countdown" class="text-[10px] text-emerald-600 font-bold truncate">جاري الحساب...</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button onclick="exportPrayersToCalendar()" title="إضافة الصلوات لتقويم الهاتف ومنبهه" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-bold px-2 py-1 rounded-xl transition">
+                                📅 للتقويم
+                            </button>
+                            <button onclick="openSettings()" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-xl transition" id="prayer-location">
+                                📍 الموقع
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-5 gap-1.5 text-center">
+                        <label id="card-Fajr" class="prayer-box flex flex-col items-center bg-slate-50 rounded-2xl py-2 px-1 border border-slate-100 cursor-pointer transition relative">
+                            <span class="font-bold text-[11px] text-slate-700">الفجر</span>
+                            <span id="fajr-time" class="text-[10px] text-slate-500 font-bold my-1">--:--</span>
+                            <input type="checkbox" id="fajr-check" onchange="savePrayers()" class="prayer-checkbox">
+                        </label>
+                        <label id="card-Dhuhr" class="prayer-box flex flex-col items-center bg-slate-50 rounded-2xl py-2 px-1 border border-slate-100 cursor-pointer transition relative">
+                            <span class="font-bold text-[11px] text-slate-700">الظهر</span>
+                            <span id="dhuhr-time" class="text-[10px] text-slate-500 font-bold my-1">--:--</span>
+                            <input type="checkbox" id="dhuhr-check" onchange="savePrayers()" class="prayer-checkbox">
+                        </label>
+                        <label id="card-Asr" class="prayer-box flex flex-col items-center bg-slate-50 rounded-2xl py-2 px-1 border border-slate-100 cursor-pointer transition relative">
+                            <span class="font-bold text-[11px] text-slate-700">العصر</span>
+                            <span id="asr-time" class="text-[10px] text-slate-500 font-bold my-1">--:--</span>
+                            <input type="checkbox" id="asr-check" onchange="savePrayers()" class="prayer-checkbox">
+                        </label>
+                        <label id="card-Maghrib" class="prayer-box flex flex-col items-center bg-slate-50 rounded-2xl py-2 px-1 border border-slate-100 cursor-pointer transition relative">
+                            <span class="font-bold text-[11px] text-slate-700">المغرب</span>
+                            <span id="maghrib-time" class="text-[10px] text-slate-500 font-bold my-1">--:--</span>
+                            <input type="checkbox" id="maghrib-check" onchange="savePrayers()" class="prayer-checkbox">
+                        </label>
+                        <label id="card-Isha" class="prayer-box flex flex-col items-center bg-slate-50 rounded-2xl py-2 px-1 border border-slate-100 cursor-pointer transition relative">
+                            <span class="font-bold text-[11px] text-slate-700">العشاء</span>
+                            <span id="isha-time" class="text-[10px] text-slate-500 font-bold my-1">--:--</span>
+                            <input type="checkbox" id="isha-check" onchange="savePrayers()" class="prayer-checkbox">
+                        </label>
+                    </div>
+                </section>
+
+                <!-- Filter Tabs -->
+                <div class="bg-slate-200/80 p-1 rounded-2xl grid grid-cols-4 gap-1 text-xs font-bold">
+                    <button onclick="setFilter('all')" id="tab-all" class="filter-tab bg-white text-blue-900 py-1.5 rounded-xl shadow-sm transition">الكل</button>
+                    <button onclick="setFilter('urgent')" id="tab-urgent" class="filter-tab text-slate-600 py-1.5 rounded-xl transition">عاجلة</button>
+                    <button onclick="setFilter('daily')" id="tab-daily" class="filter-tab text-slate-600 py-1.5 rounded-xl transition">يومية</button>
+                    <button onclick="setFilter('weekly')" id="tab-weekly" class="filter-tab text-slate-600 py-1.5 rounded-xl transition">أسبوعية</button>
+                </div>
+
+                <!-- Urgent Tasks Section -->
+                <section id="section-urgent" class="bg-red-50/80 border border-red-200/70 rounded-3xl p-3.5">
+                    <div class="flex justify-between items-center mb-2.5">
+                        <h2 class="font-extrabold text-sm text-red-800 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                            مهام عاجلة
+                        </h2>
+                        <span id="urgent-count-badge" class="text-[11px] font-bold bg-red-200/70 text-red-900 px-2 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div id="urgent-tasks" class="space-y-2"></div>
+                </section>
+
+                <!-- Daily Tasks Section -->
+                <section id="section-daily" class="bg-white rounded-3xl p-3.5 shadow-card border border-slate-100">
+                    <div class="flex justify-between items-center mb-2.5">
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-extrabold text-sm text-slate-800">📅 المهام اليومية</h2>
+                            <span id="daily-count-badge" class="text-[11px] font-bold bg-blue-50 text-blue-800 px-2 py-0.5 rounded-full">0</span>
+                        </div>
+                        <button onclick="requestClearDailyTasks()" class="text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-xl transition font-bold">
+                            مسح الكل
+                        </button>
+                    </div>
+                    <div id="daily-tasks" class="space-y-2"></div>
+                </section>
+
+                <!-- Weekly Tasks Section -->
+                <section id="section-weekly" class="bg-white rounded-3xl p-3.5 shadow-card border border-slate-100">
+                    <div class="flex justify-between items-center mb-2.5">
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-extrabold text-sm text-slate-800">🎯 المهام الأسبوعية</h2>
+                            <span id="weekly-count-badge" class="text-[11px] font-bold bg-purple-50 text-purple-800 px-2 py-0.5 rounded-full">0</span>
+                        </div>
+                    </div>
+                    <div id="weekly-tasks" class="space-y-2"></div>
+                </section>
+
+            </main>
+
+            <!-- Floating Action Button (FAB) -->
+            <div class="fixed bottom-5 left-1/2 -translate-x-1/2 w-full max-w-[480px] px-5 z-30 pointer-events-none flex justify-end">
+                <button onclick="openTaskModal()" aria-label="إضافة مهمة جديدة" class="pointer-events-auto bg-gradient-to-tr from-blue-900 to-blue-600 text-white w-14 h-14 rounded-2xl shadow-xl shadow-blue-900/30 flex items-center justify-center hover:scale-105 active:scale-95 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== ADD / EDIT TASK MODAL ==================== -->
+        <div id="add-task-modal" onclick="if(event.target===this)closeTaskModal()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
+            <div class="bg-white w-full max-w-[480px] max-h-[90dvh] overflow-y-auto no-scrollbar rounded-t-[2rem] sm:rounded-[2rem] p-5 shadow-2xl slide-up">
+                <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+                
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="task-modal-title" class="text-base font-black text-slate-900">مهمة جديدة</h3>
+                    <button onclick="closeTaskModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 text-xs">✕</button>
+                </div>
+
+                <div class="space-y-3.5">
+                    <div>
+                        <input type="text" id="task-input" placeholder="اكتب المهمة هنا..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">النوع</label>
+                            <select id="task-type" onchange="handleTaskTypeChange()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                <option value="daily" selected>📅 يومية</option>
+                                <option value="urgent">⚠️ عاجلة</option>
+                                <option value="weekly">🎯 أسبوعية</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">وقت التذكير (اختياري)</label>
+                            <input type="time" id="primary-reminder-time" onchange="syncPrimaryReminder()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                    </div>
+
+                    <div id="primary-weekly-date-wrap" class="hidden">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">تاريخ المهمة الأسبوعية</label>
+                        <input type="date" id="primary-reminder-date" onchange="syncPrimaryReminder()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+
+                    <!-- Collapsible Advanced Reminders & Color -->
+                    <button type="button" onclick="toggleAdvancedOptions()" class="w-full flex items-center justify-between text-xs font-bold text-blue-700 bg-blue-50/70 hover:bg-blue-50 px-3.5 py-2.5 rounded-2xl transition">
+                        <span>⏰ منبهات إضافية ولون البطاقة</span>
+                        <span id="advanced-toggle-icon">+</span>
+                    </button>
+
+                    <div id="advanced-options-panel" class="hidden bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-extrabold text-slate-700">قائمة المنبهات (<span id="reminders-draft-count">0</span>)</span>
+                            <button type="button" onclick="addReminderRow()" class="text-[11px] bg-blue-600 hover:bg-blue-700 text-white font-bold px-2.5 py-1 rounded-xl transition">
+                                + منبه آخر
+                            </button>
+                        </div>
+
+                        <div id="reminders-list-container" class="space-y-2 max-h-40 overflow-y-auto"></div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1.5">لون البطاقة</label>
+                            <div class="flex items-center gap-2.5" id="color-picker">
+                                <button type="button" class="color-btn selected" data-color="#1e3a8a" style="background-color: #1e3a8a;"></button>
+                                <button type="button" class="color-btn" data-color="#991b1b" style="background-color: #991b1b;"></button>
+                                <button type="button" class="color-btn" data-color="#065f46" style="background-color: #065f46;"></button>
+                                <button type="button" class="color-btn" data-color="#581c87" style="background-color: #581c87;"></button>
+                                <button type="button" class="color-btn" data-color="#b45309" style="background-color: #b45309;"></button>
+                                <button type="button" class="color-btn" data-color="#1e293b" style="background-color: #1e293b;"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="saveTaskFromModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl py-3 transition shadow-md text-sm">
+                        <span id="task-modal-submit-text">حفظ المهمة</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== IN-APP RINGING ALARM MODAL ==================== -->
+        <div id="ringing-alarm-modal" class="hidden fixed inset-0 z-[90] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-[2rem] p-6 shadow-2xl text-center border-4 border-amber-400 slide-up">
+                <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-3xl mx-auto mb-3 animate-bounce">
+                    ⏰
+                </div>
+                <span id="ringing-alarm-badge" class="inline-block bg-rose-100 text-rose-700 text-[11px] font-black px-3 py-0.5 rounded-full mb-2">
+                    تنبيه
+                </span>
+                <h3 id="ringing-alarm-title" class="text-lg font-black text-slate-900 mb-1">عنوان المهمة</h3>
+                <p id="ringing-alarm-subtitle" class="text-xs text-slate-500 font-bold mb-5">حان الآن الوقت</p>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="snoozeActiveAlarm()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold py-3 rounded-2xl text-xs transition">
+                        💤 غفوة 5 د
+                    </button>
+                    <button onclick="dismissActiveAlarm()" class="bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-3 rounded-2xl text-xs transition">
+                        ✅ إيقاف
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== INSTALL APP GUIDE MODAL ==================== -->
+        <div id="install-guide-modal" onclick="if(event.target===this)closeInstallGuide()" class="hidden fixed inset-0 z-[80] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm max-h-[90dvh] overflow-y-auto no-scrollbar p-5 rounded-[2rem] shadow-2xl slide-up relative text-right">
+                <button onclick="closeInstallGuide()" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">✕</button>
+                <h3 class="text-base font-black text-slate-900 mb-1">📲 تثبيت التطبيق</h3>
+                <p class="text-[11px] text-slate-500 font-bold mb-3">ثبّته كبرنامج على الكمبيوتر أو تطبيق على هاتفك</p>
+
+                <button type="button" id="native-install-trigger-btn" onclick="triggerNativeInstallPrompt()" class="hidden w-full bg-gradient-to-l from-emerald-600 to-emerald-500 hover:opacity-95 text-white font-black rounded-2xl py-3 px-4 mb-3 shadow-md shadow-emerald-600/20 text-xs flex items-center justify-center gap-2 transition">
+                    <span>⚡ تثبيت التطبيق مباشرة على جهازك الآن</span>
+                </button>
+
+                <div class="space-y-2 text-xs text-slate-700">
+                    <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200/60">
+                        <div class="font-black text-amber-900 mb-0.5">💻 الكمبيوتر (Windows / Mac):</div>
+                        <p class="text-[11px] leading-relaxed">افتح الرابط في <strong>Chrome</strong> أو <strong>Edge</strong> واضغط على أيقونة التثبيت <strong>(⊕)</strong> في شريط العنوان أعلى المتصفح ليظهر كبرنامج مستقل على سطح المكتب.</p>
+                    </div>
+                    <div class="bg-blue-50 p-3 rounded-2xl border border-blue-200/60">
+                        <div class="font-black text-blue-900 mb-0.5">🤖 أندرويد (Android):</div>
+                        <p class="text-[11px] leading-relaxed">من قائمة المتصفح <strong>(⋮)</strong> اختر <strong>تثبيت التطبيق</strong> أو <strong>الإضافة إلى الشاشة الرئيسية</strong>.</p>
+                    </div>
+                    <div class="bg-pink-50 p-3 rounded-2xl border border-pink-200/60">
+                        <div class="font-black text-pink-900 mb-0.5">🍎 آيفون (iPhone - Safari):</div>
+                        <p class="text-[11px] leading-relaxed">اضغط على زر المشاركة <strong>(⬆️)</strong> بالأسفل ثم <strong>إضافة إلى الصفحة الرئيسية</strong>.</p>
+                    </div>
+                </div>
+
+                <button onclick="closeInstallGuide()" class="w-full bg-slate-900 text-white font-bold rounded-2xl py-2.5 mt-4 text-xs">
+                    حسناً
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== SETTINGS MODAL ==================== -->
+        <div id="settings-modal" onclick="if(event.target===this)closeSettings()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm max-h-[90dvh] overflow-y-auto no-scrollbar p-5 rounded-[2rem] shadow-2xl slide-up relative">
+                <button onclick="closeSettings()" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">✕</button>
+                <h2 class="text-base font-black text-slate-900 mb-4">⚙️ الإعدادات</h2>
+
+                <div class="space-y-3 text-right">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم</label>
+                        <input type="text" id="edit-name" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الدولة (EN)</label>
+                            <input type="text" id="edit-country" oninput="clearManualGPSOverride()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المدينة (EN)</label>
+                            <input type="text" id="edit-city" oninput="clearManualGPSOverride()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <button type="button" id="settings-gps-btn" onclick="detectLocationGPS('settings')" class="w-full bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold rounded-xl py-2 px-3 transition text-xs flex items-center justify-center gap-1.5">
+                            <span>📍 تحديد موقعي تلقائياً (GPS)</span>
+                        </button>
+                        <p id="settings-gps-status" class="text-[10px] text-slate-500 font-bold text-center"></p>
+                    </div>
+
+                    <!-- Background Notifications & Display Screen Controls -->
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2.5 mt-2">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-extrabold text-slate-700">حالة إشعارات النظام:</span>
+                            <span id="notification-status-badge" class="font-bold text-slate-600">جاري الفحص...</span>
+                        </div>
+                        <button type="button" onclick="requestSystemNotificationsPermission()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl py-2 transition text-xs">
+                            🔔 تفعيل إشعارات النظام
+                        </button>
+
+                    </div>
+
+                    <!-- Adhan Alarm Setting -->
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2">
+                        <label for="edit-prayer-alarm-mode" class="block text-xs font-extrabold text-slate-800">🕌 منبه الأذان</label>
+                        <select id="edit-prayer-alarm-mode" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <option value="mute">🔇 صامت (Mute)</option>
+                            <option value="before_5">⏰ تنبيه قبل الأذان بـ 5 دقائق</option>
+                            <option value="at_time">🕌 تنبيه عند الأذان</option>
+                        </select>
+                    </div>
+
+                    <!-- Privacy Lock Setting -->
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-extrabold text-slate-800">🔒 قفل الخصوصية (كلمة مرور)</span>
+                            <span id="privacy-lock-status-badge" class="font-bold text-slate-500">غير مفعّل</span>
+                        </div>
+
+                        <!-- Enable Lock Form -->
+                        <div id="privacy-setup-box" class="space-y-2">
+                            <input type="password" id="privacy-new-pass" placeholder="كلمة المرور أو PIN الجديد" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <input type="password" id="privacy-confirm-pass" placeholder="تأكيد كلمة المرور" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <button type="button" onclick="enablePrivacyLock()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl py-2 transition text-xs">
+                                🔒 تفعيل كلمة المرور
+                            </button>
+                        </div>
+
+                        <!-- Manage Existing Lock -->
+                        <div id="privacy-manage-box" class="hidden space-y-2">
+                            <label class="flex items-center justify-between bg-white border border-slate-200 rounded-xl px-3 py-2 cursor-pointer">
+                                <span class="text-[11px] font-bold text-slate-700">قفل تلقائي عند مغادرة التطبيق</span>
+                                <input type="checkbox" id="privacy-auto-lock-toggle" onchange="toggleAutoLockSetting()" class="w-4 h-4 accent-blue-600">
+                            </label>
+                            <input type="password" id="privacy-current-pass" placeholder="كلمة المرور الحالية" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <input type="password" id="privacy-change-pass" placeholder="كلمة المرور الجديدة (للتغيير فقط)" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="changePrivacyPassword()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl py-2 transition text-[11px]">
+                                    🔄 تغيير الباسورد
+                                </button>
+                                <button type="button" onclick="disablePrivacyLock()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl py-2 transition text-[11px]">
+                                    🔓 إلغاء القفل
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-5 space-y-2">
+                    <button onclick="saveSettings()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl py-3 transition text-sm">
+                        حفظ التعديلات
+                    </button>
+                    <button onclick="testNotificationSound()" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold rounded-2xl py-2 transition text-xs">
+                        🔊 تجربة صوت التنبيه
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== QIBLA COMPASS MODAL ==================== -->
+        <div id="qibla-modal" onclick="if(event.target===this)closeQiblaModal()" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-xs p-5 rounded-[2rem] shadow-2xl slide-up relative text-center">
+                <button onclick="closeQiblaModal()" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">✕</button>
+                <h3 class="text-base font-black text-slate-900 mb-1">🧭 اتجاه القبلة</h3>
+                <p id="qibla-modal-location" class="text-[11px] text-slate-500 font-bold mb-4">حسب موقعك الحالي</p>
+
+                <div class="w-44 h-44 mx-auto rounded-full bg-gradient-to-b from-slate-50 to-emerald-50/60 border-4 border-emerald-200 shadow-inner relative flex items-center justify-center mb-4">
+                    <span class="absolute top-2 text-[10px] font-black text-rose-600">شمال N</span>
+                    <span class="absolute bottom-2 text-[10px] font-bold text-slate-400">S</span>
+                    <span class="absolute right-2.5 text-[10px] font-bold text-slate-400">E</span>
+                    <span class="absolute left-2.5 text-[10px] font-bold text-slate-400">W</span>
+
+                    <!-- Rotating Qibla Pointer -->
+                    <div id="qibla-modal-needle" class="w-full h-full flex items-center justify-center transition-transform duration-300" style="transform: rotate(0deg);">
+                        <div class="flex flex-col items-center -mt-12">
+                            <span class="text-lg leading-none mb-0.5">🕋</span>
+                            <div class="w-1.5 h-12 bg-gradient-to-t from-emerald-600 to-emerald-400 rounded-full shadow"></div>
+                        </div>
+                    </div>
+                    <div class="w-3.5 h-3.5 rounded-full bg-slate-900 border-2 border-white absolute shadow"></div>
+                </div>
+
+                <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-2.5 mb-3">
+                    <div id="qibla-modal-angle" class="text-sm font-black text-emerald-900">زاوية القبلة: --°</div>
+                    <p id="qibla-sensor-status" class="text-[10px] text-emerald-700 font-bold mt-0.5">وجه أعلى الهاتف نحو الشمال أو حرّك الهاتف للمعايرة</p>
+                </div>
+
+                <button onclick="closeQiblaModal()" class="w-full bg-slate-900 text-white font-bold rounded-2xl py-2.5 text-xs">
+                    تم
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== CONFIRMATION DIALOG MODAL ==================== -->
+        <div id="confirm-modal" onclick="if(event.target===this)closeConfirmModal()" class="hidden fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-xs p-5 rounded-3xl shadow-2xl slide-up text-center">
+                <h3 class="text-base font-black text-slate-900 mb-1" id="confirm-title">تأكيد الحذف</h3>
+                <p class="text-xs text-slate-500 mb-4" id="confirm-message">هل أنت متأكد؟</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="closeConfirmModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 rounded-xl text-xs">إلغاء</button>
+                    <button id="confirm-yes-btn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 rounded-xl text-xs">حذف</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * Returns the local date formatted as YYYY-MM-DD (avoids UTC offset bugs around midnight).
+         */
+        function getLocalYMD(dateObj = new Date()) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        /**
+         * Safely reads and parses JSON from localStorage.
+         */
+        function safeGetStorage(key, fallback = null) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        /**
+         * Generates PNG DataURL app icons dynamically using HTML5 Canvas.
+         */
+        function generateAppIconDataUrl(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const s = size / 100;
+
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(0, 0, size, size, 24 * s);
+            } else {
+                ctx.rect(0, 0, size, size);
+            }
+            ctx.fillStyle = '#1d52d8';
+            ctx.fill();
+
+            function drawSparkle(cx, cy, rx, ry, ox, oy, fillColor, strokeW) {
+                ctx.beginPath();
+                ctx.moveTo(cx * s, (cy - ry) * s);
+                ctx.quadraticCurveTo((cx + ox) * s, (cy - oy) * s, (cx + rx) * s, cy * s);
+                ctx.quadraticCurveTo((cx + ox) * s, (cy + oy) * s, cx * s, (cy + ry) * s);
+                ctx.quadraticCurveTo((cx - ox) * s, (cy + oy) * s, (cx - rx) * s, cy * s);
+                ctx.quadraticCurveTo((cx - ox) * s, (cy - oy) * s, cx * s, (cy - ry) * s);
+                ctx.closePath();
+                ctx.fillStyle = fillColor;
+                ctx.fill();
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = strokeW * s;
+                ctx.strokeStyle = '#090d16';
+                ctx.stroke();
+            }
+
+            drawSparkle(36, 36, 14, 15, 2.5, 2.5, '#38bdf8', 3.6);
+            drawSparkle(41, 66, 12, 13, 2.2, 2.2, '#f472b6', 3.6);
+            drawSparkle(63, 52, 20, 26, 3.6, 4.6, '#facc15', 3.8);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        let appIconDataUrl = '';
+
+        /**
+         * Builds a valid Web App Manifest object for PWA installation on PC & Android.
+         */
+        function buildWebAppManifestObject(icon192, icon512, startUrl, scopeUrl) {
+            return {
+                id: startUrl,
+                name: "مهامي - Task Manager",
+                short_name: "مهامي",
+                description: "مهامك اليومية ومواقيت صلاتك واتجاه القبلة في تطبيق واحد",
+                start_url: startUrl,
+                scope: scopeUrl,
+                display: "standalone",
+                orientation: "portrait",
+                dir: "rtl",
+                lang: "ar",
+                background_color: "#f8fafc",
+                theme_color: "#1e3a8a",
+                icons: [
+                    { src: icon192, sizes: "192x192", type: "image/png", purpose: "any" },
+                    { src: icon512, sizes: "512x512", type: "image/png", purpose: "any" }
+                ]
+            };
+        }
+
+        /**
+         * Registers DataURL icons and a dynamic Blob PWA manifest without causing 404 console errors.
+         */
+        function registerServiceWorkerAndIcons() {
+            try {
+                const icon192 = generateAppIconDataUrl(192);
+                const icon512 = generateAppIconDataUrl(512);
+                appIconDataUrl = icon192;
+
+                const faviconEl = document.getElementById('app-favicon');
+                const appleIconEl = document.getElementById('apple-touch-icon');
+                const manifestEl = document.getElementById('pwa-manifest');
+
+                if (faviconEl) faviconEl.href = icon192;
+                if (appleIconEl) appleIconEl.href = icon512;
+
+                const isHttp = window.location.protocol.startsWith('http');
+                const baseAppUrl = isHttp
+                    ? `${window.location.origin}${window.location.pathname}`
+                    : './index.html';
+                const baseScopeUrl = isHttp
+                    ? `${window.location.origin}${window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1)}`
+                    : './';
+
+                const manifestData = buildWebAppManifestObject(icon192, icon512, baseAppUrl, baseScopeUrl);
+                const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+                if (manifestEl) {
+                    manifestEl.href = URL.createObjectURL(manifestBlob);
+                }
+            } catch (e) {}
+
+            if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+
+            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+                const installBtn = document.getElementById('install-pwa-btn');
+                if (installBtn) installBtn.classList.add('hidden');
+            }
+        }
+
+        // ==================== APPLICATION STATE ====================
+        let userInfo = safeGetStorage('taskAppUser', null);
+        let tasks = safeGetStorage('myTasks', []);
+
+        // Migrate legacy single-time tasks to reminders array safely
+        tasks = tasks.map(t => {
+            if (!Array.isArray(t.reminders)) {
+                const migratedReminders = [];
+                if (t.time) {
+                    migratedReminders.push({
+                        id: t.id + 1,
+                        time: t.time,
+                        date: t.date || '',
+                        label: 'منبه',
+                        triggered: false
+                    });
+                }
+                return { ...t, reminders: migratedReminders };
+            }
+            return t;
+        });
+
+        let selectedColor = '#1e3a8a';
+        let currentFilter = 'all';
+        let editingTaskId = null;
+        let draftReminders = [];
+        let activeAlarmContext = null;
+        let alarmRepeatInterval = null;
+        let deferredInstallPrompt = null;
+        let lastActiveYMD = getLocalYMD();
+
+        let setupGPSState = { useGPS: false, lat: null, lng: null };
+        let settingsGPSState = { useGPS: false, lat: null, lng: null };
+
+        let rawPrayerTimings = {};
+        let notifiedEvents = safeGetStorage('mahamyNotifiedEvents', {});
+        let audioCtx = null;
+        let isAudioEnabled = true;
+        let wakeLockSentinel = null;
+        let isWakeLockDesired = false;
+        let qiblaAngle = null;
+        let isQiblaModalOpen = false;
+
+        /**
+         * Cleans up expired event notification keys from previous days to keep storage lean.
+         */
+        function cleanupOldNotifiedEvents() {
+            const today = getLocalYMD();
+            let cleaned = false;
+            for (const key of Object.keys(notifiedEvents)) {
+                if (!key.endsWith(today)) {
+                    delete notifiedEvents[key];
+                    cleaned = true;
+                }
+            }
+            if (cleaned) {
+                try {
+                    localStorage.setItem('mahamyNotifiedEvents', JSON.stringify(notifiedEvents));
+                } catch (e) {}
+            }
+        }
+
+        function markEventNotified(eventKey) {
+            notifiedEvents[eventKey] = true;
+            try {
+                localStorage.setItem('mahamyNotifiedEvents', JSON.stringify(notifiedEvents));
+            } catch (e) {}
+        }
+
+
+        // ==================== NATIVE ANDROID ALARM BRIDGE ====================
+        function isNativeAndroidApp() {
+            return typeof window.AndroidAlarm !== 'undefined' && window.AndroidAlarm !== null;
+        }
+
+        function computeNextTriggerTimestamp(dateYMD, timeHM) {
+            if (!timeHM) return null;
+            const [hh, mm] = timeHM.split(':').map(Number);
+            if (isNaN(hh) || isNaN(mm)) return null;
+            const now = new Date();
+            let target;
+            if (dateYMD) {
+                const [y, m, d] = dateYMD.split('-').map(Number);
+                target = new Date(y, m - 1, d, hh, mm, 0, 0);
+            } else {
+                target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+                if (target.getTime() <= now.getTime()) {
+                    target.setDate(target.getDate() + 1);
+                }
+            }
+            return target.getTime() > now.getTime() ? target.getTime() : null;
+        }
+
+        function syncNativeTaskAlarms() {
+            if (!isNativeAndroidApp()) return;
+            try {
+                window.AndroidAlarm.cancelByPrefix('task_');
+                const nowMs = Date.now();
+                tasks.forEach(task => {
+                    if (task.completed || !Array.isArray(task.reminders)) return;
+                    task.reminders.forEach(rem => {
+                        if (!rem.time || rem.triggered) return;
+                        const triggerMs = computeNextTriggerTimestamp(task.type === 'weekly' ? rem.date : '', rem.time);
+                        if (triggerMs && triggerMs > nowMs) {
+                            const id = `task_${task.id}_${rem.id}`;
+                            window.AndroidAlarm.scheduleAlarm(
+                                id,
+                                `⏰ ${task.text}`,
+                                `منبه مهمة (${formatDisplayTime(rem.time)})`,
+                                triggerMs,
+                                false
+                            );
+                        }
+                    });
+                });
+            } catch (e) {}
+        }
+
+        function syncNativePrayerAlarms() {
+            if (!isNativeAndroidApp()) return;
+            try {
+                window.AndroidAlarm.cancelByPrefix('prayer_');
+                if (!rawPrayerTimings || !rawPrayerTimings.Fajr || !userInfo) return;
+                const mode = userInfo.prayerAlarmMode || 'at_time';
+                if (mode === 'mute') return;
+
+                const offsetMins = mode === 'before_5' ? -5 : 0;
+                const prayers = [
+                    { key: 'Fajr', name: 'الفجر', time: rawPrayerTimings.Fajr },
+                    { key: 'Dhuhr', name: 'الظهر', time: rawPrayerTimings.Dhuhr },
+                    { key: 'Asr', name: 'العصر', time: rawPrayerTimings.Asr },
+                    { key: 'Maghrib', name: 'المغرب', time: rawPrayerTimings.Maghrib },
+                    { key: 'Isha', name: 'العشاء', time: rawPrayerTimings.Isha }
+                ];
+
+                prayers.forEach(p => {
+                    const [hh, mm] = p.time.split(':').map(Number);
+                    if (isNaN(hh) || isNaN(mm)) return;
+                    const now = new Date();
+                    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm + offsetMins, 0, 0);
+                    if (target.getTime() <= now.getTime()) {
+                        target.setDate(target.getDate() + 1);
+                    }
+                    const title = mode === 'before_5' ? `اقترب موعد صلاة ${p.name}` : `موعد صلاة ${p.name}`;
+                    const body = mode === 'before_5'
+                        ? `بعد 5 دقائق • ${formatDisplayTime(p.time)}`
+                        : `${userInfo.city || ''} • ${formatDisplayTime(p.time)}`;
+                    window.AndroidAlarm.scheduleAlarm(`prayer_${p.key}`, title, body, target.getTime(), true);
+                });
+            } catch (e) {}
+        }
+
+        // ==================== TOAST & CONFIRMATION MODAL ====================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            toast.className = `${styles[type] || styles.info} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold text-center slide-up pointer-events-auto`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, 2600);
+        }
+
+        let confirmCallback = null;
+        function openConfirmModal(title, message, onConfirm, confirmBtnText = 'حذف') {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerText = message;
+            document.getElementById('confirm-yes-btn').innerText = confirmBtnText;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        // ==================== AUDIO & NOTIFICATIONS ====================
+        function enableAudioSystem() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                isAudioEnabled = true;
+                if ("Notification" in window && Notification.permission === "default") {
+                    Notification.requestPermission().then(updateNotificationStatusUI);
+                }
+            } catch (err) {}
+        }
+
+        function unlockAudioOnFirstTouch() {
+            enableAudioSystem();
+            ['click', 'touchstart', 'keydown'].forEach(ev =>
+                document.removeEventListener(ev, unlockAudioOnFirstTouch, true));
+        }
+        ['click', 'touchstart', 'keydown'].forEach(ev =>
+            document.addEventListener(ev, unlockAudioOnFirstTouch, true));
+
+        function updateNotificationStatusUI() {
+            const badge = document.getElementById('notification-status-badge');
+            if (!badge) return;
+            if (!("Notification" in window)) {
+                badge.innerText = 'غير مدعومة';
+                badge.className = 'font-bold text-rose-600';
+                return;
+            }
+            if (Notification.permission === 'granted') {
+                badge.innerText = 'مفعّلة ✓';
+                badge.className = 'font-bold text-emerald-600';
+            } else if (Notification.permission === 'denied') {
+                badge.innerText = 'محظورة من المتصفح';
+                badge.className = 'font-bold text-rose-600';
+            } else {
+                badge.innerText = 'تحتاج تفعيل';
+                badge.className = 'font-bold text-amber-600';
+            }
+        }
+
+        async function requestSystemNotificationsPermission() {
+            enableAudioSystem();
+            if (!("Notification" in window)) {
+                showToast("متصفحك لا يدعم إشعارات النظام", "error");
+                return;
+            }
+            try {
+                const permission = await Notification.requestPermission();
+                updateNotificationStatusUI();
+                if (permission === 'granted') {
+                    showToast("تم تفعيل إشعارات النظام بنجاح", "success");
+                    sendSystemNotification("مهامي", "الإشعارات جاهزة للعمل حتى خارج التطبيق");
+                } else {
+                    showToast("يرجى السماح بالإشعارات من إعدادات المتصفح", "warning");
+                }
+            } catch (e) {}
+        }
+
+        function sendSystemNotification(title, body, tag = 'mahamy-alert') {
+            if (!("Notification" in window) || Notification.permission !== "granted") return;
+            const options = {
+                body,
+                icon: appIconDataUrl || undefined,
+                badge: appIconDataUrl || undefined,
+                tag,
+                renotify: true,
+                requireInteraction: true,
+                vibrate: [400, 150, 400]
+            };
+
+            if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+                navigator.serviceWorker.ready.then(reg => {
+                    reg.showNotification(title, options).catch(() => {
+                        try { new Notification(title, options); } catch (e) {}
+                    });
+                }).catch(() => {
+                    try { new Notification(title, options); } catch (e) {}
+                });
+            } else {
+                try {
+                    const n = new Notification(title, options);
+                    n.onclick = () => {
+                        window.focus();
+                        n.close();
+                    };
+                } catch (e) {}
+            }
+        }
+
+        function triggerPhoneVibration() {
+            if ("vibrate" in navigator) {
+                try { navigator.vibrate([400, 150, 400]); } catch (e) {}
+            }
+        }
+
+        function testNotificationSound() {
+            enableAudioSystem();
+            playLoudAlarmBurst('alarm');
+            triggerPhoneVibration();
+            sendSystemNotification("تجربة التنبيه ⏰", "صوت وإشعار منبه مهامي يعمل بنجاح");
+            showToast("تم تشغيل صوت التنبيه");
+        }
+
+        function playChime() {
+            playLoudAlarmBurst('chime');
+        }
+
+        function playLoudAlarmBurst(mode = 'alarm') {
+            if (!audioCtx) enableAudioSystem();
+            if (!audioCtx || !isAudioEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(0.75, now);
+                masterGain.connect(audioCtx.destination);
+
+                if (mode === 'chime') {
+                    [587.33, 880.00].forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                        g.gain.setValueAtTime(0.4, now + i * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.28);
+                        osc.connect(g);
+                        g.connect(masterGain);
+                        osc.start(now + i * 0.09);
+                        osc.stop(now + i * 0.09 + 0.3);
+                    });
+                    return;
+                }
+
+                for (let cycle = 0; cycle < 2; cycle++) {
+                    [0, 0.22].forEach((offset, idx) => {
+                        const start = now + cycle * 0.6 + offset;
+                        const osc = audioCtx.createOscillator();
+                        const env = audioCtx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(idx % 2 === 0 ? 880 : 1174.66, start);
+                        env.gain.setValueAtTime(0.6, start);
+                        env.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
+                        osc.connect(env);
+                        env.connect(masterGain);
+                        osc.start(start);
+                        osc.stop(start + 0.17);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function triggerInAppAlarmModal(context) {
+            activeAlarmContext = context;
+            document.getElementById('ringing-alarm-badge').innerText = context.badge || 'تنبيه';
+            document.getElementById('ringing-alarm-title').innerText = context.title;
+            document.getElementById('ringing-alarm-subtitle').innerText = context.subtitle;
+            document.getElementById('ringing-alarm-modal').classList.remove('hidden');
+
+            sendSystemNotification(
+                `${context.badge || 'تنبيه'}: ${context.title}`,
+                context.subtitle || 'حان الآن الموعد',
+                `alarm-${context.taskId || context.title}`
+            );
+
+            playLoudAlarmBurst('alarm');
+            triggerPhoneVibration();
+
+            if (alarmRepeatInterval) clearInterval(alarmRepeatInterval);
+            let repeats = 0;
+            alarmRepeatInterval = setInterval(() => {
+                repeats++;
+                if (repeats >= 4) {
+                    clearInterval(alarmRepeatInterval);
+                    alarmRepeatInterval = null;
+                    return;
+                }
+                playLoudAlarmBurst('alarm');
+                triggerPhoneVibration();
+            }, 4000);
+        }
+
+        function stopAlarmSoundLoop() {
+            if (alarmRepeatInterval) {
+                clearInterval(alarmRepeatInterval);
+                alarmRepeatInterval = null;
+            }
+            if ("vibrate" in navigator) {
+                try { navigator.vibrate(0); } catch (e) {}
+            }
+        }
+
+        function dismissActiveAlarm() {
+            stopAlarmSoundLoop();
+            document.getElementById('ringing-alarm-modal').classList.add('hidden');
+            activeAlarmContext = null;
+            if (isNativeAndroidApp()) { try { window.AndroidAlarm.stopRinging(); } catch (e) {} }
+        }
+
+        function snoozeActiveAlarm() {
+            stopAlarmSoundLoop();
+            document.getElementById('ringing-alarm-modal').classList.add('hidden');
+
+            if (activeAlarmContext) {
+                const now = new Date();
+                now.setMinutes(now.getMinutes() + 5);
+                const snoozeTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                const snoozeDate = getLocalYMD(now);
+
+                if (activeAlarmContext.taskId) {
+                    tasks = tasks.map(t => {
+                        if (t.id === activeAlarmContext.taskId) {
+                            const updatedReminders = [...(t.reminders || []), {
+                                id: Date.now() + Math.floor(Math.random() * 1000),
+                                time: snoozeTime,
+                                date: t.type === 'weekly' ? snoozeDate : '',
+                                label: 'غفوة',
+                                triggered: false
+                            }];
+                            return { ...t, reminders: updatedReminders };
+                        }
+                        return t;
+                    });
+                    saveAndRender();
+                } else {
+                    // Prayer alert snooze creates a quick 5-minute reminder task
+                    tasks.push({
+                        id: Date.now(),
+                        text: activeAlarmContext.title,
+                        type: 'urgent',
+                        color: '#065f46',
+                        reminders: [{
+                            id: Date.now() + 1,
+                            time: snoozeTime,
+                            date: '',
+                            label: 'غفوة الصلاة',
+                            triggered: false
+                        }],
+                        completed: false
+                    });
+                    saveAndRender();
+                }
+                showToast(`تم التأجيل 5 دقائق إلى ${formatDisplayTime(snoozeTime)}`);
+            }
+            activeAlarmContext = null;
+            if (isNativeAndroidApp()) { try { window.AndroidAlarm.stopRinging(); } catch (e) {} }
+        }
+
+        // ==================== DISPLAY SCREEN (WAKE LOCK) ====================
+        function updateWakeLockUI() {
+            const statusEl = document.getElementById('wake-lock-status');
+            const btnEl = document.getElementById('wake-lock-toggle-btn');
+            if (!statusEl || !btnEl) return;
+
+            if (wakeLockSentinel) {
+                statusEl.innerText = 'نشط ✓';
+                statusEl.className = 'font-bold text-emerald-600';
+                btnEl.innerText = '🛑 إيقاف Display screen';
+            } else {
+                statusEl.innerText = 'متوقف';
+                statusEl.className = 'font-bold text-slate-500';
+                btnEl.innerText = '📱 تفعيل Display screen';
+            }
+        }
+
+        async function toggleWakeLock() {
+            if (!('wakeLock' in navigator)) {
+                showToast("متصفحك لا يدعم ميزة إبقاء الشاشة نشطة", "warning");
+                return;
+            }
+            if (wakeLockSentinel) {
+                isWakeLockDesired = false;
+                try { await wakeLockSentinel.release(); } catch (e) {}
+                wakeLockSentinel = null;
+                updateWakeLockUI();
+                showToast("تم إيقاف Display screen");
+            } else {
+                isWakeLockDesired = true;
+                try {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeLockSentinel.addEventListener('release', () => {
+                        wakeLockSentinel = null;
+                        updateWakeLockUI();
+                    });
+                    updateWakeLockUI();
+                    showToast("الشاشة ستبقى نشطة الآن", "success");
+                } catch (e) {
+                    isWakeLockDesired = false;
+                    showToast("تعذر تفعيل Display screen حالياً", "warning");
+                }
+            }
+        }
+
+        // ==================== TASK MODAL & REMINDERS ====================
+        function toggleAdvancedOptions(forceOpen = null) {
+            const panel = document.getElementById('advanced-options-panel');
+            const icon = document.getElementById('advanced-toggle-icon');
+            const shouldOpen = forceOpen !== null ? forceOpen : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !shouldOpen);
+            icon.innerText = shouldOpen ? '−' : '+';
+        }
+
+        function syncPrimaryInputsFromDraft() {
+            const type = document.getElementById('task-type').value;
+            const timeInput = document.getElementById('primary-reminder-time');
+            const dateInput = document.getElementById('primary-reminder-date');
+            const dateWrap = document.getElementById('primary-weekly-date-wrap');
+
+            dateWrap.classList.toggle('hidden', type !== 'weekly');
+
+            const first = draftReminders[0];
+            timeInput.value = first ? (first.time || '') : '';
+            dateInput.value = first ? (first.date || getLocalYMD()) : getLocalYMD();
+        }
+
+        function syncPrimaryReminder() {
+            const type = document.getElementById('task-type').value;
+            const timeVal = document.getElementById('primary-reminder-time').value;
+            const dateVal = document.getElementById('primary-reminder-date').value;
+
+            if (!timeVal) {
+                if (draftReminders.length > 0) {
+                    draftReminders.shift();
+                    renderDraftReminders();
+                }
+                return;
+            }
+
+            if (draftReminders.length === 0) {
+                draftReminders.push({
+                    id: Date.now(),
+                    time: timeVal,
+                    date: type === 'weekly' ? dateVal : '',
+                    label: 'منبه 1',
+                    triggered: false
+                });
+            } else {
+                draftReminders[0] = {
+                    ...draftReminders[0],
+                    time: timeVal,
+                    date: type === 'weekly' ? dateVal : '',
+                    triggered: false
+                };
+            }
+            renderDraftReminders();
+        }
+
+        function openTaskModal(taskId = null) {
+            editingTaskId = taskId;
+            const modalTitle = document.getElementById('task-modal-title');
+            const submitText = document.getElementById('task-modal-submit-text');
+            const titleInput = document.getElementById('task-input');
+            const typeSelect = document.getElementById('task-type');
+
+            if (taskId) {
+                const existing = tasks.find(t => t.id === taskId);
+                if (!existing) return;
+                modalTitle.innerText = 'تعديل المهمة';
+                submitText.innerText = 'حفظ التعديلات';
+                titleInput.value = existing.text;
+                typeSelect.value = existing.type;
+                selectedColor = existing.color;
+                draftReminders = JSON.parse(JSON.stringify(existing.reminders || []));
+                toggleAdvancedOptions(draftReminders.length > 1);
+            } else {
+                modalTitle.innerText = 'مهمة جديدة';
+                submitText.innerText = 'حفظ المهمة';
+                titleInput.value = '';
+                typeSelect.value = currentFilter === 'urgent' || currentFilter === 'weekly' ? currentFilter : 'daily';
+                selectedColor = '#1e3a8a';
+                draftReminders = [];
+                toggleAdvancedOptions(false);
+            }
+
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.color === selectedColor);
+            });
+
+            syncPrimaryInputsFromDraft();
+            renderDraftReminders();
+            document.getElementById('add-task-modal').classList.remove('hidden');
+            setTimeout(() => titleInput.focus(), 80);
+        }
+
+        function closeTaskModal() {
+            document.getElementById('add-task-modal').classList.add('hidden');
+            editingTaskId = null;
+        }
+
+        function handleTaskTypeChange() {
+            const type = document.getElementById('task-type').value;
+            const todayStr = getLocalYMD();
+            draftReminders = draftReminders.map(r => ({
+                ...r,
+                date: type === 'weekly' ? (r.date || todayStr) : ''
+            }));
+            syncPrimaryInputsFromDraft();
+            renderDraftReminders();
+        }
+
+        function addReminderRow() {
+            const type = document.getElementById('task-type').value;
+            const todayStr = getLocalYMD();
+            const index = draftReminders.length + 1;
+
+            draftReminders.push({
+                id: Date.now() + Math.floor(Math.random() * 10000),
+                time: '',
+                date: type === 'weekly' ? todayStr : '',
+                label: `منبه ${index}`,
+                triggered: false
+            });
+            syncPrimaryInputsFromDraft();
+            renderDraftReminders();
+        }
+
+        function removeReminderRow(reminderId) {
+            draftReminders = draftReminders.filter(r => r.id !== reminderId);
+            syncPrimaryInputsFromDraft();
+            renderDraftReminders();
+        }
+
+        function updateDraftReminder(reminderId, field, value) {
+            draftReminders = draftReminders.map(r => {
+                if (r.id === reminderId) {
+                    return {
+                        ...r,
+                        [field]: value,
+                        triggered: field === 'time' || field === 'date' ? false : r.triggered
+                    };
+                }
+                return r;
+            });
+            syncPrimaryInputsFromDraft();
+        }
+
+        function renderDraftReminders() {
+            const container = document.getElementById('reminders-list-container');
+            const type = document.getElementById('task-type').value;
+            const isWeekly = type === 'weekly';
+
+            document.getElementById('reminders-draft-count').innerText = draftReminders.length;
+
+            if (draftReminders.length === 0) {
+                container.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2">لا توجد منبهات إضافية</p>`;
+                return;
+            }
+
+            container.innerHTML = draftReminders.map((rem, idx) => `
+                <div class="bg-white p-2 rounded-xl border border-slate-200 flex items-center gap-1.5">
+                    <input type="text" value="${escapeHTML(rem.label || `منبه ${idx + 1}`)}"
+                        onchange="updateDraftReminder(${rem.id}, 'label', this.value)"
+                        class="text-[11px] font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 w-24 focus:outline-none">
+                    ${isWeekly ? `
+                    <input type="date" value="${rem.date || ''}"
+                        onchange="updateDraftReminder(${rem.id}, 'date', this.value)"
+                        class="bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 text-[11px] font-bold flex-1 focus:outline-none">
+                    ` : ''}
+                    <input type="time" value="${rem.time || ''}"
+                        onchange="updateDraftReminder(${rem.id}, 'time', this.value)"
+                        class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-bold flex-1 focus:outline-none">
+                    <button type="button" onclick="removeReminderRow(${rem.id})" class="text-rose-500 hover:bg-rose-50 px-1.5 py-1 rounded-lg text-xs font-bold">✕</button>
+                </div>
+            `).join('');
+        }
+
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+                e.currentTarget.classList.add('selected');
+                selectedColor = e.currentTarget.dataset.color;
+            });
+        });
+
+        document.getElementById('task-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') saveTaskFromModal();
+        });
+
+        function saveTaskFromModal() {
+            const input = document.getElementById('task-input');
+            const type = document.getElementById('task-type').value;
+            const text = input.value.trim();
+
+            if (!text) {
+                showToast("اكتب عنوان المهمة أولاً", "error");
+                return;
+            }
+
+            const primaryTime = document.getElementById('primary-reminder-time').value;
+            const primaryDate = document.getElementById('primary-reminder-date').value;
+
+            if (primaryTime) {
+                if (draftReminders.length === 0) {
+                    draftReminders.push({
+                        id: Date.now(),
+                        time: primaryTime,
+                        date: type === 'weekly' ? primaryDate : '',
+                        label: 'منبه 1',
+                        triggered: false
+                    });
+                } else {
+                    draftReminders[0] = {
+                        ...draftReminders[0],
+                        time: primaryTime,
+                        date: type === 'weekly' ? primaryDate : '',
+                        triggered: draftReminders[0].time === primaryTime ? draftReminders[0].triggered : false
+                    };
+                }
+            } else if (draftReminders.length > 0 && !draftReminders[0].time) {
+                draftReminders.shift();
+            }
+
+            const validReminders = draftReminders
+                .filter(r => r.time && r.time.trim() !== '')
+                .map((r, idx) => ({
+                    id: r.id || (Date.now() + idx),
+                    time: r.time,
+                    date: type === 'weekly' ? (r.date || '') : '',
+                    label: r.label ? r.label.trim() : `منبه ${idx + 1}`,
+                    triggered: Boolean(r.triggered)
+                }))
+                .sort((a, b) => {
+                    if (a.date && b.date && a.date !== b.date) return a.date.localeCompare(b.date);
+                    return a.time.localeCompare(b.time);
+                });
+
+            if (editingTaskId) {
+                tasks = tasks.map(t => t.id === editingTaskId ? {
+                    ...t,
+                    text,
+                    type,
+                    color: selectedColor,
+                    reminders: validReminders
+                } : t);
+                showToast("تم حفظ التعديلات", "success");
+            } else {
+                tasks.push({
+                    id: Date.now(),
+                    text,
+                    type,
+                    color: selectedColor,
+                    reminders: validReminders,
+                    completed: false
+                });
+                if (type === 'urgent') playLoudAlarmBurst('chime');
+                showToast("تمت إضافة المهمة", "success");
+            }
+
+            saveAndRender();
+            closeTaskModal();
+        }
+
+        function toggleTask(id) {
+            let justCompleted = false;
+            tasks = tasks.map(t => {
+                if (t.id === id) {
+                    if (!t.completed) justCompleted = true;
+                    return { ...t, completed: !t.completed };
+                }
+                return t;
+            });
+            if (justCompleted) playLoudAlarmBurst('chime');
+            saveAndRender();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveAndRender();
+            showToast("تم حذف المهمة");
+        }
+
+        function requestClearDailyTasks() {
+            const dailyTasksCount = tasks.filter(t => t.type === 'daily').length;
+            if (dailyTasksCount === 0) {
+                showToast("لا توجد مهام يومية لحذفها");
+                return;
+            }
+            openConfirmModal(
+                "مسح المهام اليومية",
+                `هل تريد حذف ${dailyTasksCount} مهام يومية؟`,
+                () => {
+                    tasks = tasks.filter(t => t.type !== 'daily');
+                    saveAndRender();
+                    showToast("تم مسح المهام اليومية", "success");
+                },
+                "حذف الكل"
+            );
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-blue-900', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const activeTab = document.getElementById(`tab-${filter}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-white', 'text-blue-900', 'shadow-sm');
+                activeTab.classList.remove('text-slate-600');
+            }
+
+            document.getElementById('section-urgent').classList.toggle('hidden', filter !== 'all' && filter !== 'urgent');
+            document.getElementById('section-daily').classList.toggle('hidden', filter !== 'all' && filter !== 'daily');
+            document.getElementById('section-weekly').classList.toggle('hidden', filter !== 'all' && filter !== 'weekly');
+        }
+
+        function saveAndRender() {
+            try {
+                localStorage.setItem('myTasks', JSON.stringify(tasks));
+            } catch (e) {}
+            renderTasks();
+            syncNativeTaskAlarms();
+        }
+
+        function sortTasksByTime(taskArray) {
+            return taskArray.sort((a, b) => {
+                if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                const aRem = (a.reminders || []).find(r => !r.triggered) || (a.reminders || [])[0] || null;
+                const bRem = (b.reminders || []).find(r => !r.triggered) || (b.reminders || [])[0] || null;
+
+                if (a.type === 'weekly' && b.type === 'weekly') {
+                    if (aRem && aRem.date && (!bRem || !bRem.date)) return -1;
+                    if (bRem && bRem.date && (!aRem || !aRem.date)) return 1;
+                    if (aRem && bRem && aRem.date && bRem.date && aRem.date !== bRem.date) {
+                        return aRem.date.localeCompare(bRem.date);
+                    }
+                }
+                if (aRem && bRem && aRem.time && bRem.time) {
+                    return aRem.time.localeCompare(bRem.time);
+                }
+                if (aRem && aRem.time) return -1;
+                if (bRem && bRem.time) return 1;
+                return b.id - a.id;
+            });
+        }
+
+        function formatDisplayDate(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            return dateObj.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' });
+        }
+
+        function formatDisplayTime(time24) {
+            if (!time24) return '';
+            let [hours, minutes] = time24.split(':');
+            hours = parseInt(hours, 10);
+            const ampm = hours >= 12 ? 'م' : 'ص';
+            hours = hours % 12 || 12;
+            return `${hours}:${minutes} ${ampm}`;
+        }
+
+        function updateProgressStats() {
+            const relevantTasks = tasks.filter(t => t.type === 'daily' || t.type === 'urgent');
+            const completedCount = relevantTasks.filter(t => t.completed).length;
+            const percent = relevantTasks.length === 0 ? 0 : Math.round((completedCount / relevantTasks.length) * 100);
+            document.getElementById('daily-progress-text').innerText = `${percent}%`;
+        }
+
+        function renderTasks() {
+            const urgentContainer = document.getElementById('urgent-tasks');
+            const dailyContainer = document.getElementById('daily-tasks');
+            const weeklyContainer = document.getElementById('weekly-tasks');
+
+            urgentContainer.innerHTML = '';
+            dailyContainer.innerHTML = '';
+            weeklyContainer.innerHTML = '';
+
+            const urgentList = sortTasksByTime(tasks.filter(t => t.type === 'urgent'));
+            const dailyList = sortTasksByTime(tasks.filter(t => t.type === 'daily'));
+            const weeklyList = sortTasksByTime(tasks.filter(t => t.type === 'weekly'));
+
+            document.getElementById('urgent-count-badge').innerText = urgentList.length;
+            document.getElementById('daily-count-badge').innerText = dailyList.length;
+            document.getElementById('weekly-count-badge').innerText = weeklyList.length;
+
+            const generateTaskHTML = (task) => {
+                const reminders = task.reminders || [];
+                let badges = '';
+                if (reminders.length > 0) {
+                    badges = `<div class="flex flex-wrap gap-1 mt-1.5">
+                        ${reminders.map(r => {
+                            const datePart = r.date ? `${formatDisplayDate(r.date)} • ` : '';
+                            return `<span class="text-[10px] ${r.triggered ? 'bg-white/15 text-white/70 line-through' : 'bg-black/25 text-white'} px-2 py-0.5 rounded-lg font-bold">
+                                ⏰ ${datePart}${formatDisplayTime(r.time)}
+                            </span>`;
+                        }).join('')}
+                    </div>`;
+                }
+
+                return `
+                <div class="task-card text-white flex items-center justify-between p-3 rounded-2xl ${task.completed ? 'completed' : ''}" style="background-color: ${task.color};">
+                    <div class="flex items-center gap-3 overflow-hidden flex-1">
+                        <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})" class="custom-checkbox flex-shrink-0">
+                        <div class="flex flex-col flex-1 min-w-0 cursor-pointer" onclick="toggleTask(${task.id})">
+                            <span class="task-title font-bold text-sm leading-snug break-words">${escapeHTML(task.text)}</span>
+                            ${badges}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-0.5 mr-2 flex-shrink-0">
+                        ${reminders.length > 0 ? `<button onclick="exportTaskToCalendar(${task.id})" aria-label="إضافة لتقويم الهاتف" title="إضافة لتقويم الهاتف ومنبهه" class="text-white/80 hover:text-white hover:bg-white/20 p-1.5 rounded-xl transition text-xs">📅</button>` : ''}
+                        <button onclick="openTaskModal(${task.id})" aria-label="تعديل" class="text-white/80 hover:text-white hover:bg-white/20 p-1.5 rounded-xl transition text-xs">✏️</button>
+                        <button onclick="deleteTask(${task.id})" aria-label="حذف" class="text-white/80 hover:text-white hover:bg-white/20 p-1.5 rounded-xl transition text-xs">🗑️</button>
+                    </div>
+                </div>`;
+            };
+
+            urgentList.forEach(t => urgentContainer.innerHTML += generateTaskHTML(t));
+            dailyList.forEach(t => dailyContainer.innerHTML += generateTaskHTML(t));
+            weeklyList.forEach(t => weeklyContainer.innerHTML += generateTaskHTML(t));
+
+            if (urgentList.length === 0) {
+                urgentContainer.innerHTML = '<p class="text-[11px] text-red-400 text-center py-2">لا توجد مهام عاجلة</p>';
+            }
+            if (dailyList.length === 0) {
+                dailyContainer.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-3">اضغط (+) لإضافة مهمة يومية</p>';
+            }
+            if (weeklyList.length === 0) {
+                weeklyContainer.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-3">لا توجد مهام أسبوعية</p>';
+            }
+
+            updateProgressStats();
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ==================== PRAYER TIMES & QIBLA COMPASS ====================
+        function detectPrayerMethodByCountry(countryName = '') {
+            const c = countryName.trim().toLowerCase();
+            if (c.includes('egypt') || c.includes('مصر')) return 5;
+            if (c.includes('saudi') || c.includes('السعودية')) return 4;
+            if (c.includes('emirates') || c.includes('uae') || c.includes('الإمارات')) return 16;
+            if (c.includes('qatar') || c.includes('قطر')) return 10;
+            if (c.includes('kuwait') || c.includes('الكويت')) return 9;
+            if (c.includes('pakistan') || c.includes('india') || c.includes('bangladesh')) return 1;
+            if (c.includes('usa') || c.includes('united states') || c.includes('canada')) return 2;
+            return 3;
+        }
+
+        function calculateQiblaBearing(lat, lng) {
+            const kaabaLat = 21.422487 * (Math.PI / 180);
+            const kaabaLng = 39.826206 * (Math.PI / 180);
+            const userLat = lat * (Math.PI / 180);
+            const userLng = lng * (Math.PI / 180);
+
+            const dLng = kaabaLng - userLng;
+            const y = Math.sin(dLng);
+            const x = Math.cos(userLat) * Math.tan(kaabaLat) - Math.sin(userLat) * Math.cos(dLng);
+            let bearing = Math.atan2(y, x) * (180 / Math.PI);
+            return Math.round((bearing + 360) % 360);
+        }
+
+        function updateQiblaUI(lat, lng) {
+            if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) return;
+            qiblaAngle = calculateQiblaBearing(lat, lng);
+
+            const miniDeg = document.getElementById('qibla-mini-deg');
+            const miniNeedle = document.getElementById('qibla-mini-needle');
+            const modalAngle = document.getElementById('qibla-modal-angle');
+            const modalNeedle = document.getElementById('qibla-modal-needle');
+
+            if (miniDeg) miniDeg.innerText = `${qiblaAngle}°`;
+            if (miniNeedle) miniNeedle.style.transform = `rotate(${qiblaAngle}deg)`;
+            if (modalAngle) modalAngle.innerText = `زاوية القبلة: ${qiblaAngle}° من الشمال`;
+            if (modalNeedle) modalNeedle.style.transform = `rotate(${qiblaAngle}deg)`;
+        }
+
+        function handleDeviceOrientationForQibla(event) {
+            if (!isQiblaModalOpen || qiblaAngle === null) return;
+            let heading = null;
+            if (typeof event.webkitCompassHeading === 'number') {
+                heading = event.webkitCompassHeading;
+            } else if (event.absolute === true && typeof event.alpha === 'number') {
+                heading = (360 - event.alpha) % 360;
+            }
+            if (heading !== null && !isNaN(heading)) {
+                const relativeQibla = Math.round((qiblaAngle - heading + 360) % 360);
+                const modalNeedle = document.getElementById('qibla-modal-needle');
+                const statusEl = document.getElementById('qibla-sensor-status');
+                if (modalNeedle) modalNeedle.style.transform = `rotate(${relativeQibla}deg)`;
+                if (statusEl) statusEl.innerText = 'البوصلة الحية نشطة — أدر الهاتف حتى يشير السهم للأمام';
+            }
+        }
+
+        function handleQiblaCompassClick() {
+            isQiblaModalOpen = true;
+            const locText = document.getElementById('qibla-modal-location');
+            if (locText && userInfo) {
+                locText.innerText = `الموقع: ${userInfo.city}، ${userInfo.country}`;
+            }
+            if (userInfo && typeof userInfo.lat === 'number' && typeof userInfo.lng === 'number') {
+                updateQiblaUI(userInfo.lat, userInfo.lng);
+            }
+            document.getElementById('qibla-modal').classList.remove('hidden');
+
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission()
+                    .then(state => {
+                        if (state === 'granted') {
+                            window.addEventListener('deviceorientation', handleDeviceOrientationForQibla, true);
+                        }
+                    })
+                    .catch(() => {});
+            } else {
+                window.addEventListener('deviceorientationabsolute', handleDeviceOrientationForQibla, true);
+                window.addEventListener('deviceorientation', handleDeviceOrientationForQibla, true);
+            }
+        }
+
+        function closeQiblaModal() {
+            isQiblaModalOpen = false;
+            document.getElementById('qibla-modal').classList.add('hidden');
+            window.removeEventListener('deviceorientationabsolute', handleDeviceOrientationForQibla, true);
+            window.removeEventListener('deviceorientation', handleDeviceOrientationForQibla, true);
+        }
+
+        function detectLocationGPS(mode = 'settings') {
+            if (!('geolocation' in navigator)) {
+                showToast("متصفحك لا يدعم تحديد الموقع GPS", "error");
+                return;
+            }
+
+            const btnId = mode === 'setup' ? 'setup-gps-btn' : 'settings-gps-btn';
+            const statusId = mode === 'setup' ? 'setup-gps-status' : 'settings-gps-status';
+            const countryId = mode === 'setup' ? 'setup-country' : 'edit-country';
+            const cityId = mode === 'setup' ? 'setup-city' : 'edit-city';
+
+            const btn = document.getElementById(btnId);
+            const statusEl = document.getElementById(statusId);
+            if (btn) btn.disabled = true;
+            if (statusEl) {
+                statusEl.classList.remove('hidden');
+                statusEl.innerText = 'جاري تحديد إحداثيات موقعك...';
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = Number(pos.coords.latitude.toFixed(5));
+                    const lng = Number(pos.coords.longitude.toFixed(5));
+
+                    let detectedCountry = document.getElementById(countryId).value.trim() || 'Egypt';
+                    let detectedCity = document.getElementById(cityId).value.trim() || 'Cairo';
+
+                    try {
+                        const geoRes = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
+                        const geoData = await geoRes.json();
+                        if (geoData) {
+                            if (geoData.countryName) detectedCountry = geoData.countryName;
+                            if (geoData.city || geoData.locality || geoData.principalSubdivision) {
+                                detectedCity = geoData.city || geoData.locality || geoData.principalSubdivision;
+                            }
+                        }
+                    } catch (e) {}
+
+                    document.getElementById(countryId).value = detectedCountry;
+                    document.getElementById(cityId).value = detectedCity;
+
+                    const stateObj = { useGPS: true, lat, lng };
+                    if (mode === 'setup') {
+                        setupGPSState = stateObj;
+                    } else {
+                        settingsGPSState = stateObj;
+                    }
+
+                    updateQiblaUI(lat, lng);
+
+                    if (btn) btn.disabled = false;
+                    if (statusEl) {
+                        statusEl.innerText = `✓ تم تحديد الموقع: ${detectedCity} (${lat}, ${lng})`;
+                    }
+                    showToast("تم تحديد موقعك بدقة", "success");
+                },
+                () => {
+                    if (btn) btn.disabled = false;
+                    if (statusEl) statusEl.innerText = 'تعذر الوصول للـ GPS — تأكد من تفعيل الموقع';
+                    showToast("تعذر الحصول على الموقع من GPS", "warning");
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
+        function clearManualGPSOverride() {
+            settingsGPSState = { useGPS: false, lat: null, lng: null };
+            const statusEl = document.getElementById('settings-gps-status');
+            if (statusEl) statusEl.innerText = 'سيتم حساب المواقيت حسب اسم المدينة والدولة';
+        }
+
+        async function fetchPrayers() {
+            if (!userInfo) return;
+            const cachedKey = userInfo.useGPS && typeof userInfo.lat === 'number'
+                ? `cachedPrayer_GPS_${userInfo.lat}_${userInfo.lng}`
+                : `cachedPrayer_${userInfo.city}_${userInfo.country}`;
+            const cached = safeGetStorage(cachedKey, null) || safeGetStorage('cachedPrayerTimes', null);
+
+            if (typeof userInfo.lat === 'number' && typeof userInfo.lng === 'number') {
+                updateQiblaUI(userInfo.lat, userInfo.lng);
+            }
+
+            if (!navigator.onLine) {
+                if (cached) {
+                    rawPrayerTimings = cached;
+                    updatePrayerUI();
+                } else {
+                    document.getElementById('next-prayer-countdown').innerText = 'بانتظار الاتصال لجلب المواقيت';
+                }
+                return;
+            }
+
+            try {
+                const method = userInfo.prayerMethod || detectPrayerMethodByCountry(userInfo.country);
+                const url = (userInfo.useGPS && typeof userInfo.lat === 'number' && typeof userInfo.lng === 'number')
+                    ? `https://api.aladhan.com/v1/timings?latitude=${userInfo.lat}&longitude=${userInfo.lng}&method=${method}`
+                    : `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(userInfo.city)}&country=${encodeURIComponent(userInfo.country)}&method=${method}`;
+
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data && data.code === 200 && data.data && data.data.timings) {
+                    const cleanTimings = {};
+                    for (const [k, v] of Object.entries(data.data.timings)) {
+                        cleanTimings[k] = v.split(' ')[0];
+                    }
+                    rawPrayerTimings = cleanTimings;
+
+                    if (data.data.meta && typeof data.data.meta.latitude === 'number' && typeof data.data.meta.longitude === 'number') {
+                        userInfo.lat = data.data.meta.latitude;
+                        userInfo.lng = data.data.meta.longitude;
+                        localStorage.setItem('taskAppUser', JSON.stringify(userInfo));
+                        updateQiblaUI(userInfo.lat, userInfo.lng);
+                    }
+
+                    localStorage.setItem(cachedKey, JSON.stringify(rawPrayerTimings));
+                    localStorage.setItem('cachedPrayerTimes', JSON.stringify(rawPrayerTimings));
+                    updatePrayerUI();
+                } else if (cached) {
+                    rawPrayerTimings = cached;
+                    updatePrayerUI();
+                } else {
+                    document.getElementById('next-prayer-countdown').innerText = 'تحقق من اسم المدينة بالإنجليزية';
+                }
+            } catch (e) {
+                if (cached) {
+                    rawPrayerTimings = cached;
+                    updatePrayerUI();
+                } else {
+                    document.getElementById('next-prayer-countdown').innerText = 'تعذر تحميل مواقيت الصلاة';
+                }
+            }
+        }
+
+        function updatePrayerUI() {
+            if (!rawPrayerTimings.Fajr) return;
+            document.getElementById('fajr-time').innerText = formatDisplayTime(rawPrayerTimings.Fajr);
+            document.getElementById('dhuhr-time').innerText = formatDisplayTime(rawPrayerTimings.Dhuhr);
+            document.getElementById('asr-time').innerText = formatDisplayTime(rawPrayerTimings.Asr);
+            document.getElementById('maghrib-time').innerText = formatDisplayTime(rawPrayerTimings.Maghrib);
+            document.getElementById('isha-time').innerText = formatDisplayTime(rawPrayerTimings.Isha);
+            highlightNextPrayer();
+            syncNativePrayerAlarms();
+        }
+
+        function highlightNextPrayer() {
+            if (!rawPrayerTimings.Fajr) return;
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const prayerList = [
+                { key: 'Fajr', name: 'الفجر', time: rawPrayerTimings.Fajr },
+                { key: 'Dhuhr', name: 'الظهر', time: rawPrayerTimings.Dhuhr },
+                { key: 'Asr', name: 'العصر', time: rawPrayerTimings.Asr },
+                { key: 'Maghrib', name: 'المغرب', time: rawPrayerTimings.Maghrib },
+                { key: 'Isha', name: 'العشاء', time: rawPrayerTimings.Isha }
+            ];
+
+            document.querySelectorAll('.prayer-box').forEach(el => {
+                el.classList.remove('ring-2', 'ring-blue-600', 'bg-blue-50/70');
+                el.classList.add('bg-slate-50');
+            });
+
+            let nextPrayer = null;
+            for (const p of prayerList) {
+                const [h, m] = p.time.split(':').map(Number);
+                const pMins = h * 60 + m;
+                if (pMins > currentMinutes) {
+                    nextPrayer = { ...p, diff: pMins - currentMinutes };
+                    break;
+                }
+            }
+
+            if (!nextPrayer) {
+                const [h, m] = prayerList[0].time.split(':').map(Number);
+                nextPrayer = { ...prayerList[0], diff: (24 * 60 - currentMinutes) + (h * 60 + m) };
+            }
+
+            const activeCard = document.getElementById(`card-${nextPrayer.key}`);
+            if (activeCard) {
+                activeCard.classList.remove('bg-slate-50');
+                activeCard.classList.add('ring-2', 'ring-blue-600', 'bg-blue-50/70');
+            }
+
+            const hrs = Math.floor(nextPrayer.diff / 60);
+            const mins = nextPrayer.diff % 60;
+            const timeStr = hrs > 0 ? `${hrs} س و ${mins} د` : `${mins} دقيقة`;
+            document.getElementById('next-prayer-countdown').innerText = `القادمة: ${nextPrayer.name} بعد ${timeStr}`;
+        }
+
+        function savePrayers() {
+            const today = getLocalYMD();
+            try {
+                localStorage.setItem('prayerChecks', JSON.stringify({
+                    fajr: document.getElementById('fajr-check').checked,
+                    dhuhr: document.getElementById('dhuhr-check').checked,
+                    asr: document.getElementById('asr-check').checked,
+                    maghrib: document.getElementById('maghrib-check').checked,
+                    isha: document.getElementById('isha-check').checked,
+                    date: today
+                }));
+            } catch (e) {}
+            playChime();
+        }
+
+        function loadPrayers() {
+            const today = getLocalYMD();
+            const saved = safeGetStorage('prayerChecks', null);
+            if (saved && saved.date === today) {
+                document.getElementById('fajr-check').checked = Boolean(saved.fajr);
+                document.getElementById('dhuhr-check').checked = Boolean(saved.dhuhr);
+                document.getElementById('asr-check').checked = Boolean(saved.asr);
+                document.getElementById('maghrib-check').checked = Boolean(saved.maghrib);
+                document.getElementById('isha-check').checked = Boolean(saved.isha);
+            } else {
+                ['fajr-check', 'dhuhr-check', 'asr-check', 'maghrib-check', 'isha-check'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.checked = false;
+                });
+                localStorage.removeItem('prayerChecks');
+            }
+        }
+
+        // ==================== BACKGROUND TIMER & ALARM ENGINE ====================
+        function isTimeWithinGraceWindow(targetHM, nowDate, graceMinutes = 2) {
+            const [th, tm] = targetHM.split(':').map(Number);
+            if (isNaN(th) || isNaN(tm)) return false;
+            const targetTotal = th * 60 + tm;
+            const nowTotal = nowDate.getHours() * 60 + nowDate.getMinutes();
+            const diff = nowTotal - targetTotal;
+            return diff >= 0 && diff <= graceMinutes;
+        }
+
+        function checkAlarmsAndPrayers() {
+            if (!userInfo) return;
+
+            const now = new Date();
+            const currentYMD = getLocalYMD(now);
+
+            // Handle midnight date rollover automatically
+            if (currentYMD !== lastActiveYMD) {
+                lastActiveYMD = currentYMD;
+                cleanupOldNotifiedEvents();
+                loadPrayers();
+                updateHeaderUserInfo();
+                fetchPrayers();
+            }
+
+            highlightNextPrayer();
+
+            const prayerAlarmMode = userInfo.prayerAlarmMode || 'at_time';
+            if (rawPrayerTimings.Fajr && prayerAlarmMode !== 'mute') {
+                [
+                    { name: 'الفجر', time: rawPrayerTimings.Fajr },
+                    { name: 'الظهر', time: rawPrayerTimings.Dhuhr },
+                    { name: 'العصر', time: rawPrayerTimings.Asr },
+                    { name: 'المغرب', time: rawPrayerTimings.Maghrib },
+                    { name: 'العشاء', time: rawPrayerTimings.Isha }
+                ].forEach(p => {
+                    let targetTime = p.time;
+                    let badgeText = 'أذان الصلاة';
+                    let titleText = `موعد صلاة ${p.name}`;
+                    let subtitleText = `${userInfo.city} • ${formatDisplayTime(p.time)}`;
+
+                    if (prayerAlarmMode === 'before_5') {
+                        const [ph, pm] = p.time.split(':').map(Number);
+                        if (!isNaN(ph) && !isNaN(pm)) {
+                            const totalMins = (ph * 60 + pm - 5 + 1440) % 1440;
+                            const th = String(Math.floor(totalMins / 60)).padStart(2, '0');
+                            const tm = String(totalMins % 60).padStart(2, '0');
+                            targetTime = `${th}:${tm}`;
+                            badgeText = 'تنبيه قبل الأذان';
+                            titleText = `اقترب موعد صلاة ${p.name}`;
+                            subtitleText = `بعد 5 دقائق • ${formatDisplayTime(p.time)}`;
+                        }
+                    }
+
+                    const eventKey = `prayer_${prayerAlarmMode}_${p.name}_${p.time}_${currentYMD}`;
+                    if (isTimeWithinGraceWindow(targetTime, now, 2) && !notifiedEvents[eventKey]) {
+                        markEventNotified(eventKey);
+                        triggerInAppAlarmModal({
+                            badge: badgeText,
+                            title: titleText,
+                            subtitle: subtitleText
+                        });
+                    }
+                });
+            }
+
+            let tasksUpdated = false;
+            tasks.forEach(task => {
+                if (task.completed || !Array.isArray(task.reminders)) return;
+                task.reminders.forEach(reminder => {
+                    if (!reminder.time || reminder.triggered) return;
+                    if (task.type === 'weekly' && reminder.date && reminder.date !== currentYMD) return;
+                    if (isTimeWithinGraceWindow(reminder.time, now, 2)) {
+                        const eventKey = `task_${task.id}_rem_${reminder.id}_${reminder.time}_${currentYMD}`;
+                        if (!notifiedEvents[eventKey]) {
+                            markEventNotified(eventKey);
+                            reminder.triggered = true;
+                            tasksUpdated = true;
+                            triggerInAppAlarmModal({
+                                taskId: task.id,
+                                reminderId: reminder.id,
+                                badge: 'تنبيه مهمة',
+                                title: task.text,
+                                subtitle: formatDisplayTime(reminder.time)
+                            });
+                        }
+                    }
+                });
+            });
+
+            if (tasksUpdated) saveAndRender();
+        }
+
+        function startBackgroundTimerWorker() {
+            try {
+                const workerCode = `setInterval(() => postMessage('tick'), 5000);`;
+                const workerBlob = new Blob([workerCode], { type: 'application/javascript' });
+                const worker = new Worker(URL.createObjectURL(workerBlob));
+                worker.onmessage = () => checkAlarmsAndPrayers();
+            } catch (e) {}
+
+            setInterval(checkAlarmsAndPrayers, 5000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    checkAlarmsAndPrayers();
+                    if (isWakeLockDesired && !wakeLockSentinel && 'wakeLock' in navigator) {
+                        navigator.wakeLock.request('screen').then(s => {
+                            wakeLockSentinel = s;
+                            updateWakeLockUI();
+                        }).catch(() => {});
+                    }
+                }
+            });
+            window.addEventListener('focus', checkAlarmsAndPrayers);
+        }
+
+        // ==================== BACKUP EXPORT / IMPORT ====================
+        function exportBackupJSON() {
+            const payload = {
+                app: 'Mahamy Task Manager',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                userInfo,
+                tasks,
+                prayerChecks: safeGetStorage('prayerChecks', null),
+                cachedPrayerTimes: safeGetStorage('cachedPrayerTimes', null)
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mahamy-backup-${getLocalYMD()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("تم تصدير النسخة الاحتياطية", "success");
+        }
+
+        function triggerImportBackup() {
+            const input = document.getElementById('import-backup-input');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        }
+
+        function handleImportBackupFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.tasks)) {
+                        showToast("ملف النسخة الاحتياطية غير صالح", "error");
+                        return;
+                    }
+                    openConfirmModal(
+                        "استيراد نسخة احتياطية",
+                        `سيتم استبدال بياناتك الحالية بـ (${parsed.tasks.length}) مهمة من الملف. هل تريد المتابعة؟`,
+                        () => {
+                            tasks = parsed.tasks;
+                            localStorage.setItem('myTasks', JSON.stringify(tasks));
+                            if (parsed.userInfo) {
+                                userInfo = parsed.userInfo;
+                                localStorage.setItem('taskAppUser', JSON.stringify(userInfo));
+                            }
+                            if (parsed.prayerChecks) {
+                                localStorage.setItem('prayerChecks', JSON.stringify(parsed.prayerChecks));
+                            }
+                            if (parsed.cachedPrayerTimes) {
+                                localStorage.setItem('cachedPrayerTimes', JSON.stringify(parsed.cachedPrayerTimes));
+                            }
+                            closeSettings();
+                            updateHeaderUserInfo();
+                            loadPrayers();
+                            fetchPrayers();
+                            renderTasks();
+                            showToast("تم استعادة البيانات بنجاح", "success");
+                        },
+                        "استيراد"
+                    );
+                } catch (err) {
+                    showToast("تعذر قراءة الملف — تأكد أنه بصيغة JSON", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== ONBOARDING & SETTINGS ====================
+        function finishSetup() {
+            const name = document.getElementById('setup-name').value.trim() || 'صديقي';
+            const country = document.getElementById('setup-country').value.trim() || 'Egypt';
+            const city = document.getElementById('setup-city').value.trim() || 'Cairo';
+
+            userInfo = {
+                name,
+                country,
+                city,
+                useGPS: setupGPSState.useGPS,
+                lat: setupGPSState.lat,
+                lng: setupGPSState.lng,
+                prayerMethod: detectPrayerMethodByCountry(country),
+                prayerAlarmMode: 'at_time'
+            };
+            localStorage.setItem('taskAppUser', JSON.stringify(userInfo));
+            document.getElementById('onboarding-screen').classList.add('hidden');
+            launchMainApp();
+        }
+
+        function openSettings() {
+            if (!userInfo) return;
+            document.getElementById('edit-name').value = userInfo.name || '';
+            document.getElementById('edit-country').value = userInfo.country || 'Egypt';
+            document.getElementById('edit-city').value = userInfo.city || 'Cairo';
+
+            settingsGPSState = {
+                useGPS: Boolean(userInfo.useGPS),
+                lat: typeof userInfo.lat === 'number' ? userInfo.lat : null,
+                lng: typeof userInfo.lng === 'number' ? userInfo.lng : null
+            };
+
+            const gpsStatus = document.getElementById('settings-gps-status');
+            if (gpsStatus) {
+                gpsStatus.innerText = settingsGPSState.useGPS
+                    ? `✓ مفعّل بالـ GPS (${settingsGPSState.lat}, ${settingsGPSState.lng})`
+                    : '';
+            }
+
+            const alarmSelect = document.getElementById('edit-prayer-alarm-mode');
+            if (alarmSelect) {
+                alarmSelect.value = userInfo.prayerAlarmMode || 'at_time';
+            }
+            updateNotificationStatusUI();
+            updatePrivacyLockUI();
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveSettings() {
+            const name = document.getElementById('edit-name').value.trim() || 'صديقي';
+            const country = document.getElementById('edit-country').value.trim() || 'Egypt';
+            const city = document.getElementById('edit-city').value.trim() || 'Cairo';
+            const alarmSelect = document.getElementById('edit-prayer-alarm-mode');
+            const prayerAlarmMode = alarmSelect ? alarmSelect.value : 'at_time';
+
+            userInfo = {
+                ...userInfo,
+                name,
+                country,
+                city,
+                useGPS: settingsGPSState.useGPS,
+                lat: settingsGPSState.useGPS ? settingsGPSState.lat : null,
+                lng: settingsGPSState.useGPS ? settingsGPSState.lng : null,
+                prayerMethod: detectPrayerMethodByCountry(country),
+                prayerAlarmMode
+            };
+            localStorage.setItem('taskAppUser', JSON.stringify(userInfo));
+            closeSettings();
+            updateHeaderUserInfo();
+            fetchPrayers();
+            showToast("تم حفظ الإعدادات", "success");
+        }
+
+        function updateHeaderUserInfo() {
+            if (!userInfo) return;
+            document.getElementById('greeting-text').innerText = `مرحباً، ${userInfo.name}`;
+            document.getElementById('prayer-location').innerText = `📍 ${userInfo.city}`;
+            document.getElementById('current-date-display').innerText = new Date().toLocaleDateString('ar-EG', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long'
+            });
+        }
+
+        // ==================== NETWORK & PWA INSTALL ====================
+        function updateNetworkStatus() {
+            const banner = document.getElementById('offline-banner');
+            const dot = document.getElementById('online-dot');
+            if (navigator.onLine) {
+                banner.classList.add('hidden');
+                dot.classList.remove('bg-amber-400');
+                dot.classList.add('bg-emerald-400');
+            } else {
+                banner.classList.remove('hidden');
+                dot.classList.remove('bg-emerald-400');
+                dot.classList.add('bg-amber-400');
+            }
+        }
+
+        window.addEventListener('online', () => {
+            updateNetworkStatus();
+            fetchPrayers();
+        });
+        window.addEventListener('offline', updateNetworkStatus);
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const nativeBtn = document.getElementById('native-install-trigger-btn');
+            if (nativeBtn) nativeBtn.classList.remove('hidden');
+        });
+
+        async function triggerNativeInstallPrompt() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                document.getElementById('install-pwa-btn').classList.add('hidden');
+                closeInstallGuide();
+            }
+            deferredInstallPrompt = null;
+        }
+
+        function handleInstallClick() {
+            const nativeBtn = document.getElementById('native-install-trigger-btn');
+            if (nativeBtn) {
+                nativeBtn.classList.toggle('hidden', !deferredInstallPrompt);
+            }
+            document.getElementById('install-guide-modal').classList.remove('hidden');
+        }
+
+        function closeInstallGuide() {
+            document.getElementById('install-guide-modal').classList.add('hidden');
+        }
+
+        // ==================== NATIVE CALENDAR (.ICS) & OFFLINE ALARM EXPORT ====================
+        function escapeICSText(str = '') {
+            return String(str)
+                .replace(/\\/g, '\\\\')
+                .replace(/;/g, '\\;')
+                .replace(/,/g, '\\,')
+                .replace(/\n/g, '\\n');
+        }
+
+        function formatICSLocalDateTime(dateYMD, timeHM, addMinutes = 0) {
+            const [y, m, d] = dateYMD.split('-').map(Number);
+            const [hh, mm] = timeHM.split(':').map(Number);
+            const dt = new Date(y, m - 1, d, hh, mm + addMinutes, 0);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`;
+        }
+
+        function buildAndDownloadICS(filename, events) {
+            if (!events || events.length === 0) return;
+            const nowStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+            const lines = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Mahamy Task Manager//AR',
+                'CALSCALE:GREGORIAN',
+                'METHOD:PUBLISH'
+            ];
+
+            events.forEach((ev, idx) => {
+                const startStr = formatICSLocalDateTime(ev.dateYMD, ev.timeHM, 0);
+                const endStr = formatICSLocalDateTime(ev.dateYMD, ev.timeHM, ev.durationMins || 15);
+                lines.push('BEGIN:VEVENT');
+                lines.push(`UID:${ev.uid || `mahamy-${Date.now()}-${idx}@mahamy.app`}`);
+                lines.push(`DTSTAMP:${nowStamp}`);
+                lines.push(`DTSTART:${startStr}`);
+                lines.push(`DTEND:${endStr}`);
+                lines.push(`SUMMARY:${escapeICSText(ev.summary)}`);
+                if (ev.description) {
+                    lines.push(`DESCRIPTION:${escapeICSText(ev.description)}`);
+                }
+                if (ev.alarmTrigger) {
+                    lines.push('BEGIN:VALARM');
+                    lines.push('ACTION:DISPLAY');
+                    lines.push(`DESCRIPTION:${escapeICSText(ev.summary)}`);
+                    lines.push(`TRIGGER:${ev.alarmTrigger}`);
+                    lines.push('END:VALARM');
+                }
+                lines.push('END:VEVENT');
+            });
+
+            lines.push('END:VCALENDAR');
+            const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportTaskToCalendar(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task || !Array.isArray(task.reminders) || task.reminders.length === 0) {
+                showToast("هذه المهمة لا تحتوي على منبه", "warning");
+                return;
+            }
+            const today = getLocalYMD();
+            const events = task.reminders
+                .filter(r => r.time)
+                .map((r, idx) => ({
+                    uid: `task-${task.id}-${r.id || idx}@mahamy.app`,
+                    summary: `⏰ ${task.text}`,
+                    description: `مهمة من تطبيق مهامي (${task.type === 'urgent' ? 'عاجلة' : task.type === 'weekly' ? 'أسبوعية' : 'يومية'})`,
+                    dateYMD: r.date || today,
+                    timeHM: r.time,
+                    durationMins: 15,
+                    alarmTrigger: 'PT0M'
+                }));
+
+            buildAndDownloadICS(`mahamy-task-${task.id}.ics`, events);
+            showToast("تم تجهيز ملف التقويم — افتحه لإضافته لمنبه التقويم", "success");
+        }
+
+        function exportPrayersToCalendar() {
+            if (!rawPrayerTimings || !rawPrayerTimings.Fajr) {
+                showToast("انتظر تحميل مواقيت الصلاة أولاً", "warning");
+                return;
+            }
+            const today = getLocalYMD();
+            const mode = (userInfo && userInfo.prayerAlarmMode) || 'at_time';
+            const alarmTrigger = mode === 'mute' ? null : (mode === 'before_5' ? '-PT5M' : 'PT0M');
+            const cityLabel = userInfo ? userInfo.city : '';
+
+            const prayers = [
+                { key: 'Fajr', name: 'الفجر', time: rawPrayerTimings.Fajr },
+                { key: 'Dhuhr', name: 'الظهر', time: rawPrayerTimings.Dhuhr },
+                { key: 'Asr', name: 'العصر', time: rawPrayerTimings.Asr },
+                { key: 'Maghrib', name: 'المغرب', time: rawPrayerTimings.Maghrib },
+                { key: 'Isha', name: 'العشاء', time: rawPrayerTimings.Isha }
+            ];
+
+            const events = prayers.map(p => ({
+                uid: `prayer-${p.key}-${today}@mahamy.app`,
+                summary: `🕌 صلاة ${p.name}`,
+                description: `موعد صلاة ${p.name}${cityLabel ? ' - ' + cityLabel : ''}`,
+                dateYMD: today,
+                timeHM: p.time,
+                durationMins: 15,
+                alarmTrigger
+            }));
+
+            buildAndDownloadICS(`prayers-${today}.ics`, events);
+            showToast("تم تصدير الصلوات لتقويم الهاتف ومنبهه", "success");
+        }
+
+        // ==================== PRIVACY LOCK (PASSWORD / PIN) ====================
+        async function hashPrivacyPassword(password) {
+            const text = String(password || '');
+            if (window.crypto && window.crypto.subtle) {
+                try {
+                    const msgUint8 = new TextEncoder().encode('mahamy-salt-' + text);
+                    const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
+                    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+                } catch (e) {}
+            }
+            let h = 2166136261;
+            for (let i = 0; i < text.length; i++) {
+                h ^= text.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return 'fb-' + (h >>> 0).toString(16);
+        }
+
+        function isPrivacyLockEnabled() {
+            return Boolean(localStorage.getItem('mahamyPrivacyLockHash'));
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            if (btn) btn.innerText = isPass ? '🙈' : '👁️';
+        }
+
+        function updatePrivacyLockUI() {
+            const enabled = isPrivacyLockEnabled();
+            const badge = document.getElementById('privacy-lock-status-badge');
+            const setupBox = document.getElementById('privacy-setup-box');
+            const manageBox = document.getElementById('privacy-manage-box');
+            const headerLockBtn = document.getElementById('header-lock-btn');
+            const autoLockToggle = document.getElementById('privacy-auto-lock-toggle');
+
+            if (headerLockBtn) headerLockBtn.classList.toggle('hidden', !enabled);
+            if (badge) {
+                badge.innerText = enabled ? 'مفعّل ✓' : 'غير مفعّل';
+                badge.className = enabled ? 'font-bold text-emerald-600' : 'font-bold text-slate-500';
+            }
+            if (setupBox) setupBox.classList.toggle('hidden', enabled);
+            if (manageBox) manageBox.classList.toggle('hidden', !enabled);
+            if (autoLockToggle) {
+                autoLockToggle.checked = localStorage.getItem('mahamyPrivacyAutoLock') === '1';
+            }
+        }
+
+        function toggleAutoLockSetting() {
+            const toggle = document.getElementById('privacy-auto-lock-toggle');
+            localStorage.setItem('mahamyPrivacyAutoLock', toggle && toggle.checked ? '1' : '0');
+            showToast(toggle && toggle.checked ? 'تم تفعيل القفل التلقائي عند المغادرة' : 'تم إيقاف القفل التلقائي');
+        }
+
+        async function enablePrivacyLock() {
+            const p1 = (document.getElementById('privacy-new-pass').value || '').trim();
+            const p2 = (document.getElementById('privacy-confirm-pass').value || '').trim();
+            if (p1.length < 4) {
+                showToast('كلمة المرور يجب أن تكون 4 أحرف أو أرقام على الأقل', 'error');
+                return;
+            }
+            if (p1 !== p2) {
+                showToast('كلمتا المرور غير متطابقتين', 'error');
+                return;
+            }
+            const hashed = await hashPrivacyPassword(p1);
+            localStorage.setItem('mahamyPrivacyLockHash', hashed);
+            document.getElementById('privacy-new-pass').value = '';
+            document.getElementById('privacy-confirm-pass').value = '';
+            updatePrivacyLockUI();
+            showToast('تم تفعيل قفل الخصوصية بنجاح', 'success');
+        }
+
+        async function changePrivacyPassword() {
+            const current = (document.getElementById('privacy-current-pass').value || '').trim();
+            const nextPass = (document.getElementById('privacy-change-pass').value || '').trim();
+            if (!current || nextPass.length < 4) {
+                showToast('أدخل كلمة المرور الحالية والجديدة (4 أحرف على الأقل)', 'error');
+                return;
+            }
+            const storedHash = localStorage.getItem('mahamyPrivacyLockHash');
+            const currentHash = await hashPrivacyPassword(current);
+            if (currentHash !== storedHash) {
+                showToast('كلمة المرور الحالية غير صحيحة', 'error');
+                return;
+            }
+            const newHash = await hashPrivacyPassword(nextPass);
+            localStorage.setItem('mahamyPrivacyLockHash', newHash);
+            document.getElementById('privacy-current-pass').value = '';
+            document.getElementById('privacy-change-pass').value = '';
+            showToast('تم تغيير كلمة المرور بنجاح', 'success');
+        }
+
+        async function disablePrivacyLock() {
+            const current = (document.getElementById('privacy-current-pass').value || '').trim();
+            if (!current) {
+                showToast('أدخل كلمة المرور الحالية لإلغاء القفل', 'warning');
+                return;
+            }
+            const storedHash = localStorage.getItem('mahamyPrivacyLockHash');
+            const currentHash = await hashPrivacyPassword(current);
+            if (currentHash !== storedHash) {
+                showToast('كلمة المرور الحالية غير صحيحة', 'error');
+                return;
+            }
+            localStorage.removeItem('mahamyPrivacyLockHash');
+            localStorage.removeItem('mahamyPrivacyAutoLock');
+            document.getElementById('privacy-current-pass').value = '';
+            document.getElementById('privacy-change-pass').value = '';
+            updatePrivacyLockUI();
+            showToast('تم إلغاء قفل الخصوصية', 'success');
+        }
+
+        function lockAppNow() {
+            if (!isPrivacyLockEnabled()) return;
+            closeSettings();
+            const lockEl = document.getElementById('privacy-lock-screen');
+            const inputEl = document.getElementById('unlock-password-input');
+            const errEl = document.getElementById('unlock-error');
+            if (errEl) errEl.classList.add('hidden');
+            if (inputEl) inputEl.value = '';
+            if (lockEl) lockEl.classList.remove('hidden');
+            setTimeout(() => { if (inputEl) inputEl.focus(); }, 60);
+        }
+
+        async function attemptUnlock() {
+            const inputEl = document.getElementById('unlock-password-input');
+            const errEl = document.getElementById('unlock-error');
+            const val = (inputEl ? inputEl.value : '').trim();
+            const storedHash = localStorage.getItem('mahamyPrivacyLockHash');
+            const enteredHash = await hashPrivacyPassword(val);
+
+            if (enteredHash === storedHash) {
+                if (errEl) errEl.classList.add('hidden');
+                if (inputEl) inputEl.value = '';
+                document.getElementById('privacy-lock-screen').classList.add('hidden');
+                if (document.getElementById('main-screen').classList.contains('hidden')) {
+                    launchMainApp();
+                }
+            } else {
+                if (errEl) errEl.classList.remove('hidden');
+                if (inputEl) inputEl.select();
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && isPrivacyLockEnabled() && localStorage.getItem('mahamyPrivacyAutoLock') === '1') {
+                lockAppNow();
+            }
+        });
+
+        // ==================== BOOTSTRAP ====================
+        function launchMainApp() {
+            document.getElementById('main-screen').classList.remove('hidden');
+            updateHeaderUserInfo();
+            loadPrayers();
+            fetchPrayers();
+            renderTasks();
+            checkAlarmsAndPrayers();
+        }
+
+        function initApp() {
+            registerServiceWorkerAndIcons();
+            cleanupOldNotifiedEvents();
+            updateNetworkStatus();
+            startBackgroundTimerWorker();
+
+            updatePrivacyLockUI();
+            if (!userInfo) {
+                document.getElementById('onboarding-screen').classList.remove('hidden');
+            } else if (isPrivacyLockEnabled()) {
+                lockAppNow();
+            } else {
+                launchMainApp();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
